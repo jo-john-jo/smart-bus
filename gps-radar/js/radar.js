@@ -13,7 +13,7 @@
   const LON_MAX = 45.2;
   const LAT_MIN = 4.2;
   const LAT_MAX = 14.95;
-  const LOGO_SRC = 'images/smart_bus_logo.jpg';
+  const LOGO_SRC = '../assets/img/smart_bus_emblem.jpg?v=3';
 
   let selectedCorridor = DATA.corridors[0];
   const fleetProgress = {};
@@ -398,21 +398,21 @@
     el('stop', { offset: '100%', 'stop-color': '#091524' }, landGrad);
 
     const highlandWash = el('radialGradient', { id: 'highlandWash', cx: '43%', cy: '44%', r: '38%' }, defs);
-    el('stop', { offset: '0%', 'stop-color': '#1D4742', 'stop-opacity': 0.28 }, highlandWash);
+    el('stop', { offset: '0%', 'stop-color': '#334155', 'stop-opacity': 0.28 }, highlandWash);
     el('stop', { offset: '100%', 'stop-color': '#0C1B2D', 'stop-opacity': 0 }, highlandWash);
 
     const hubGlow = el('radialGradient', { id: 'hubGlow', cx: '50%', cy: '50%', r: '50%' }, defs);
-    el('stop', { offset: '0%', 'stop-color': '#22C55E', 'stop-opacity': 0.34 }, hubGlow);
-    el('stop', { offset: '100%', 'stop-color': '#22C55E', 'stop-opacity': 0 }, hubGlow);
+    el('stop', { offset: '0%', 'stop-color': '#F59E0B', 'stop-opacity': 0.34 }, hubGlow);
+    el('stop', { offset: '100%', 'stop-color': '#F59E0B', 'stop-opacity': 0 }, hubGlow);
 
     const destGlow = el('radialGradient', { id: 'destGlow', cx: '50%', cy: '50%', r: '50%' }, defs);
     el('stop', { offset: '0%', 'stop-color': '#EF4444', 'stop-opacity': 0.36 }, destGlow);
     el('stop', { offset: '100%', 'stop-color': '#EF4444', 'stop-opacity': 0 }, destGlow);
 
     const busHalo = el('radialGradient', { id: 'busHalo', cx: '50%', cy: '50%', r: '50%' }, defs);
-    el('stop', { offset: '0%', 'stop-color': '#22C55E', 'stop-opacity': 0.58 }, busHalo);
-    el('stop', { offset: '65%', 'stop-color': '#22C55E', 'stop-opacity': 0.18 }, busHalo);
-    el('stop', { offset: '100%', 'stop-color': '#22C55E', 'stop-opacity': 0 }, busHalo);
+    el('stop', { offset: '0%', 'stop-color': '#F59E0B', 'stop-opacity': 0.58 }, busHalo);
+    el('stop', { offset: '65%', 'stop-color': '#F59E0B', 'stop-opacity': 0.18 }, busHalo);
+    el('stop', { offset: '100%', 'stop-color': '#F59E0B', 'stop-opacity': 0 }, busHalo);
 
     const glow = el('filter', { id: 'routeGlow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
     el('feGaussianBlur', { stdDeviation: 5.5, result: 'blur' }, glow);
@@ -481,25 +481,25 @@
         const g = el('g', { class: 'clickable', opacity: 0.75 }, svg);
         const d = buildSmoothPath(c.pathPoints);
         el('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 18 }, g);
-        el('path', { d, fill: 'none', stroke: '#183A3A', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, g);
-        el('path', { d, fill: 'none', stroke: '#2D6A5E', 'stroke-width': 1.35, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round' }, g);
+        el('path', { d, fill: 'none', stroke: '#1E293B', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, g);
+        el('path', { d, fill: 'none', stroke: '#475569', 'stroke-width': 1.35, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round' }, g);
         g.addEventListener('click', () => selectCorridor(c.id));
       });
 
-    // Active highway highlighted in vivid bright green
+    // Active highway highlighted in Signal Amber
     const activeD = buildSmoothPath(selectedCorridor.pathPoints);
-    el('path', { d: activeD, fill: 'none', stroke: '#22C55E', 'stroke-width': 16, 'stroke-linecap': 'round', opacity: 0.24, filter: 'url(#routeGlow)' }, svg);
-    el('path', { d: activeD, fill: 'none', stroke: '#082817', 'stroke-width': 10.5, 'stroke-linecap': 'round' }, svg);
-    activePathEl = el('path', { d: activeD, fill: 'none', stroke: '#15803D', 'stroke-width': 5.2, 'stroke-linecap': 'round' }, svg);
-    flowPathEl = el('path', { d: activeD, fill: 'none', stroke: '#86EFAC', 'stroke-width': 1.5, 'stroke-dasharray': '6 8', 'stroke-linecap': 'round', opacity: isPlaying ? 0.92 : 0.5 }, svg);
-    el('path', { id: 'completedTrail', d: activeD, fill: 'none', stroke: '#22C55E', 'stroke-width': 6.2, 'stroke-linecap': 'round' }, svg);
+    el('path', { d: activeD, fill: 'none', stroke: '#F59E0B', 'stroke-width': 16, 'stroke-linecap': 'round', opacity: 0.22, filter: 'url(#routeGlow)' }, svg);
+    el('path', { d: activeD, fill: 'none', stroke: '#11161D', 'stroke-width': 10.5, 'stroke-linecap': 'round' }, svg);
+    activePathEl = el('path', { d: activeD, fill: 'none', stroke: '#B45309', 'stroke-width': 5.2, 'stroke-linecap': 'round' }, svg);
+    flowPathEl = el('path', { d: activeD, fill: 'none', stroke: '#FDE68A', 'stroke-width': 1.5, 'stroke-dasharray': '6 8', 'stroke-linecap': 'round', opacity: isPlaying ? 0.92 : 0.5 }, svg);
+    el('path', { id: 'completedTrail', d: activeD, fill: 'none', stroke: '#F59E0B', 'stroke-width': 6.2, 'stroke-linecap': 'round' }, svg);
 
     // Highway shield
     const shieldIdx = Math.max(1, Math.floor((selectedCorridor.pathPoints.length - 1) * 0.56));
     const sp = project(selectedCorridor.pathPoints[shieldIdx].lon, selectedCorridor.pathPoints[shieldIdx].lat);
     const sg = el('g', { transform: 'translate(' + (sp.x - 28) + ',' + (sp.y - 16) + ')' }, svg);
-    el('rect', { x: -16, y: -11, width: 32, height: 22, rx: 6, fill: '#052E16', stroke: '#22C55E', 'stroke-width': 1.4 }, sg);
-    const st = el('text', { x: 0, y: 3.8, 'text-anchor': 'middle', fill: '#DCFCE7', 'font-size': 10.5, 'font-weight': 700 }, sg);
+    el('rect', { x: -16, y: -11, width: 32, height: 22, rx: 6, fill: '#151B23', stroke: '#F59E0B', 'stroke-width': 1.4 }, sg);
+    const st = el('text', { x: 0, y: 3.8, 'text-anchor': 'middle', fill: '#FEF3C7', 'font-size': 10.5, 'font-weight': 700 }, sg);
     st.textContent = selectedCorridor.highwayShield;
 
     // Secondary fleet coach markers
@@ -507,8 +507,8 @@
       .filter((c) => c.id !== selectedCorridor.id)
       .forEach((c) => {
         const g = el('g', { class: 'clickable', 'data-sec-bus': c.id, opacity: 0.85 }, svg);
-        el('circle', { r: 11, fill: '#0B192A', stroke: '#22C55E', 'stroke-width': 1.6, 'stroke-opacity': 0.7 }, g);
-        el('circle', { r: 3.6, fill: '#4ADE80' }, g);
+        el('circle', { r: 11, fill: '#11161D', stroke: '#F59E0B', 'stroke-width': 1.6, 'stroke-opacity': 0.7 }, g);
+        el('circle', { r: 3.6, fill: '#FBBF24' }, g);
         g.addEventListener('click', () => selectCorridor(c.id));
         g.addEventListener('mouseenter', () => {
           const geo = interpolateGeo(c.pathPoints, fleetProgress[c.id]);
@@ -540,7 +540,7 @@
           cy: pos.py,
           r: city.primary ? 5.6 : 4.2,
           fill: '#0A1728',
-          stroke: city.primary ? '#4ADE80' : '#4B7194',
+          stroke: city.primary ? '#FBBF24' : '#4B6580',
           'stroke-width': city.primary ? 2 : 1.6,
         }, g);
         const label = el('text', {
@@ -567,10 +567,10 @@
         const pos = labels[stop.name] || { px: project(stop.lon, stop.lat).x, py: project(stop.lon, stop.lat).y, lx: project(stop.lon, stop.lat).x + 14, ly: project(stop.lon, stop.lat).y + 4, anchor: 'start', leader: false };
         const g = el('g', { class: 'clickable' }, svg);
         if (pos.leader) {
-          el('line', { x1: pos.px, y1: pos.py, x2: pos.lx + (pos.anchor === 'end' ? 4 : pos.anchor === 'start' ? -4 : 0), y2: pos.ly - 4, stroke: '#22C55E', 'stroke-width': 1, opacity: 0.55 }, g);
+          el('line', { x1: pos.px, y1: pos.py, x2: pos.lx + (pos.anchor === 'end' ? 4 : pos.anchor === 'start' ? -4 : 0), y2: pos.ly - 4, stroke: '#F59E0B', 'stroke-width': 1, opacity: 0.55 }, g);
         }
         el('circle', { cx: pos.px, cy: pos.py, r: 13, fill: 'transparent' }, g);
-        el('circle', { cx: pos.px, cy: pos.py, r: 6, fill: '#06101C', stroke: '#4ADE80', 'stroke-width': 2.2, 'data-stop-km': stop.kmFromOrigin }, g);
+        el('circle', { cx: pos.px, cy: pos.py, r: 6, fill: '#0D1117', stroke: '#FBBF24', 'stroke-width': 2.2, 'data-stop-km': stop.kmFromOrigin }, g);
         const label = el('text', {
           x: pos.lx,
           y: pos.ly,
@@ -592,14 +592,14 @@
         });
       });
 
-    // Origin Hub (Bright Green)
+    // Origin Hub (Signal Amber)
     const oPos = labels[origin.name];
     const og = el('g', { class: 'clickable' }, svg);
     if (oPos.leader) {
-      el('line', { x1: oPos.px, y1: oPos.py, x2: oPos.lx + (oPos.anchor === 'end' ? 4 : -4), y2: oPos.ly - 4, stroke: '#22C55E', 'stroke-width': 1.2, opacity: 0.7 }, og);
+      el('line', { x1: oPos.px, y1: oPos.py, x2: oPos.lx + (oPos.anchor === 'end' ? 4 : -4), y2: oPos.ly - 4, stroke: '#F59E0B', 'stroke-width': 1.2, opacity: 0.7 }, og);
     }
     el('circle', { cx: oPos.px, cy: oPos.py, r: 32, fill: 'url(#hubGlow)' }, og);
-    el('circle', { cx: oPos.px, cy: oPos.py, r: 9.5, fill: '#22C55E', stroke: '#FFFFFF', 'stroke-width': 3 }, og);
+    el('circle', { cx: oPos.px, cy: oPos.py, r: 9.5, fill: '#F59E0B', stroke: '#FFFFFF', 'stroke-width': 3 }, og);
     const ot = el('text', { x: oPos.lx, y: oPos.ly, 'text-anchor': oPos.anchor, fill: '#FFFFFF', 'font-size': 14.5, 'font-weight': 700, stroke: '#06101C', 'stroke-width': 5.4, 'paint-order': 'stroke' }, og);
     ot.textContent = origin.name;
     og.addEventListener('mouseenter', () => showTooltip(origin.name, origin.elevationM, oPos.px, oPos.py, 'Departure · ' + selectedCorridor.departureTime));
@@ -631,19 +631,19 @@
     // Active Moving Bus Coach Marker
     const busGroup = el('g', { id: 'busBeacon' }, svg);
     el('circle', { cx: 0, cy: 0, r: 46, fill: 'url(#busHalo)' }, busGroup);
-    const pulseRing = el('circle', { id: 'busPulseRing', cx: 0, cy: 0, r: 27, fill: 'none', stroke: '#22C55E', 'stroke-width': 1.6, opacity: 0.5 }, busGroup);
+    const pulseRing = el('circle', { id: 'busPulseRing', cx: 0, cy: 0, r: 27, fill: 'none', stroke: '#F59E0B', 'stroke-width': 1.6, opacity: 0.5 }, busGroup);
     if (isPlaying) {
       el('animate', { attributeName: 'r', from: 22, to: 48, dur: '2.1s', repeatCount: 'indefinite' }, pulseRing);
       el('animate', { attributeName: 'opacity', from: 0.7, to: 0, dur: '2.1s', repeatCount: 'indefinite' }, pulseRing);
     }
     const pointer = el('g', { id: 'busPointer' }, busGroup);
-    el('path', { d: 'M 29 0 L 18.5 -7 L 20.5 0 L 18.5 7 Z', fill: '#4ADE80' }, pointer);
-    el('circle', { cx: 0, cy: 0, r: 21.5, fill: '#FFFFFF', stroke: '#22C55E', 'stroke-width': 2.8 }, busGroup);
+    el('path', { d: 'M 29 0 L 18.5 -7 L 20.5 0 L 18.5 7 Z', fill: '#FBBF24' }, pointer);
+    el('circle', { cx: 0, cy: 0, r: 21.5, fill: '#0D1117', stroke: '#F59E0B', 'stroke-width': 2.8 }, busGroup);
     const img = el('image', { x: -19, y: -19, width: 38, height: 38, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#busLogoClip)' }, busGroup);
     img.setAttribute('href', LOGO_SRC);
     const tag = el('g', { id: 'busTag', transform: 'translate(28,-4)' }, busGroup);
-    el('rect', { x: 0, y: -12, width: 76, height: 22, rx: 6, fill: '#081C2E', stroke: '#22C55E', 'stroke-width': 1.3 }, tag);
-    const tagText = el('text', { x: 38, y: 3, 'text-anchor': 'middle', fill: '#DCFCE7', 'font-size': 11, 'font-weight': 700, 'font-family': 'ui-monospace, monospace' }, tag);
+    el('rect', { x: 0, y: -12, width: 76, height: 22, rx: 6, fill: '#11161D', stroke: '#F59E0B', 'stroke-width': 1.3 }, tag);
+    const tagText = el('text', { x: 38, y: 3, 'text-anchor': 'middle', fill: '#FEF3C7', 'font-size': 11, 'font-weight': 700, 'font-family': 'ui-monospace, monospace' }, tag);
     tagText.textContent = selectedCorridor.busCode;
 
     // Scale Bar (bottom-left)
@@ -661,8 +661,8 @@
 
     // Compass Rose (top-right)
     const cg = el('g', { transform: 'translate(' + (MAP_WIDTH - 44) + ',44)' }, svg);
-    el('circle', { r: 19, fill: '#0A1728', stroke: '#243F5C', 'stroke-width': 1.1 }, cg);
-    el('path', { d: 'M 0 -12 L 4 0 L 0 -2 L -4 0 Z', fill: '#4ADE80' }, cg);
+    el('circle', { r: 19, fill: '#11161D', stroke: '#2B3544', 'stroke-width': 1.1 }, cg);
+    el('path', { d: 'M 0 -12 L 4 0 L 0 -2 L -4 0 Z', fill: '#FBBF24' }, cg);
     el('path', { d: 'M 0 12 L 3.5 0 L 0 2 L -3.5 0 Z', fill: '#475D73' }, cg);
     const nt = el('text', { y: -15, 'text-anchor': 'middle', fill: '#94A3B8', 'font-size': 8.5, 'font-weight': 700 }, cg);
     nt.textContent = 'N';
@@ -707,8 +707,8 @@
     pts.forEach((p) => {
       el('circle', { cx: p.x, cy: p.y, r: 3.2, fill: '#FFFFFF', stroke: '#7C3AED', 'stroke-width': 1.8 }, elevSvg);
     });
-    el('line', { x1: currX, y1: 4, x2: currX, y2: h - padBot, stroke: '#16A34A', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, elevSvg);
-    el('circle', { cx: currX, cy: currY, r: 4.5, fill: '#16A34A', stroke: '#FFFFFF', 'stroke-width': 2 }, elevSvg);
+    el('line', { x1: currX, y1: 4, x2: currX, y2: h - padBot, stroke: '#D97706', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, elevSvg);
+    el('circle', { cx: currX, cy: currY, r: 4.5, fill: '#F59E0B', stroke: '#FFFFFF', 'stroke-width': 2 }, elevSvg);
 
     const elevMeta = document.getElementById('elevationMeta');
     if (elevMeta) {
@@ -784,8 +784,8 @@
     svg.querySelectorAll('circle[data-stop-km]').forEach((node) => {
       const km = Number(node.getAttribute('data-stop-km'));
       const passed = completedKm >= km;
-      node.setAttribute('fill', passed ? '#22C55E' : '#06101C');
-      node.setAttribute('stroke', passed ? '#ECFDF5' : '#4ADE80');
+      node.setAttribute('fill', passed ? '#F59E0B' : '#0D1117');
+      node.setAttribute('stroke', passed ? '#FEF3C7' : '#FBBF24');
     });
 
     const deg = (angle + 90 + 360) % 360;
@@ -814,7 +814,7 @@
     }
 
     scrubber.value = String(pct);
-    scrubber.style.background = 'linear-gradient(to right, #22c55e ' + pct + '%, #1b314b ' + pct + '%)';
+    scrubber.style.background = 'linear-gradient(to right, #f59e0b ' + pct + '%, #1e2736 ' + pct + '%)';
     document.getElementById('scrubKm').textContent = completedKm + ' km';
     document.getElementById('scrubPct').textContent = pct + '% of ' + selectedCorridor.totalDistanceKm + ' km';
     document.getElementById('legendCoach').textContent = 'Coach ' + selectedCorridor.busCode;

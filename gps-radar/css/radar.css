@@ -1,26 +1,26 @@
 :root {
-  --bg-gradient: linear-gradient(160deg, #eaf8ef 0%, #f4fbf6 48%, #f8fcfa 100%);
+  --bg-gradient: linear-gradient(180deg, #f7f8fa 0%, #f1f4f8 100%);
   --surface: #ffffff;
-  --border: #d6e4db;
-  --border-soft: #ecf3ee;
-  --ink: #0d2318;
-  --ink-muted: #4b6356;
-  --ink-subtle: #657c6f;
-  --emerald: #048440;
-  --emerald-bright: #059669;
-  --emerald-tint: #eaf8ef;
+  --border: #e2e8f0;
+  --border-soft: #eef2f6;
+  --ink: #11161d;
+  --ink-muted: #526071;
+  --ink-subtle: #64748b;
+  --emerald: #151b23;
+  --emerald-bright: #d97706;
+  --emerald-tint: #fef3c7;
   --amber: #d97706;
-  --amber-btn: #facc15;
-  --amber-btn-hover: #eab308;
+  --amber-btn: #d97706;
+  --amber-btn-hover: #b45309;
   --sky: #0284c7;
-  --violet: #7c3aed;
+  --violet: #6366f1;
   --danger: #dc2626;
-  --map-bg: #06101c;
-  --map-bar: #0a1728;
-  --map-border: #1b314b;
-  --route-green: #22c55e;
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --map-bg: #080b10;
+  --map-bar: #11161d;
+  --map-border: #1e2736;
+  --route-green: #f59e0b;
+  --font-display: "Outfit", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -85,7 +85,7 @@ p {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: 0 8px 30px -20px rgba(6, 78, 59, 0.16);
+  box-shadow: 0 8px 30px -20px rgba(17, 22, 29, 0.22);
 }
 
 /* Header Card */
@@ -115,9 +115,9 @@ p {
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #eaf8ef 0%, #d4f3df 100%);
-  box-shadow: inset 0 0 0 1px #c6ead2;
-  color: var(--emerald);
+  background: linear-gradient(135deg, #1e2530 0%, #0d1117 100%);
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -163,14 +163,14 @@ p {
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
-  color: #5b7365;
+  color: #475569;
   white-space: nowrap;
 }
 
 .last-gps-header svg {
   width: 14px;
   height: 14px;
-  color: var(--emerald);
+  color: #d97706;
 }
 
 .radar-subtitle {
@@ -211,8 +211,8 @@ p {
 
 .btn-amber {
   background: var(--amber-btn);
-  color: #111827;
-  box-shadow: 0 6px 16px -8px rgba(202, 138, 4, 0.45);
+  color: #ffffff;
+  box-shadow: none;
 }
 
 .btn-amber:hover {
@@ -225,19 +225,19 @@ p {
 }
 
 .btn-secondary {
-  background: #f5f9f6;
+  background: #f4f5f7;
   border-color: var(--border);
   color: var(--ink);
 }
 
 .btn-secondary:hover {
-  background: #eaf3ed;
+  background: #e8ecf1;
 }
 
 .btn-secondary.is-active {
-  border-color: var(--emerald);
-  background: var(--emerald-tint);
-  color: var(--emerald);
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .radar-header-bottom {
@@ -262,7 +262,7 @@ p {
   border-radius: 12px;
   border: 1px solid var(--border);
   background: #ffffff;
-  color: #1f3a2c;
+  color: #1e293b;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -272,15 +272,15 @@ p {
 }
 
 .corridor-btn:hover {
-  border-color: #95d2ac;
-  background: #f5faf7;
+  border-color: #d97706;
+  background: #f8fafc;
 }
 
 .corridor-btn.is-active {
-  background: var(--emerald);
-  border-color: var(--emerald);
+  background: #151b23;
+  border-color: #151b23;
   color: #ffffff;
-  box-shadow: 0 8px 20px -8px rgba(4, 132, 64, 0.55);
+  box-shadow: 0 8px 20px -8px rgba(17, 22, 29, 0.55);
 }
 
 .playback-controls {
@@ -305,13 +305,13 @@ p {
 }
 
 .btn-control:hover {
-  background: #f7faf8;
+  background: #f4f5f7;
 }
 
 .btn-control.is-playing {
-  border-color: var(--emerald);
-  background: var(--emerald-tint);
-  color: var(--emerald);
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .btn-icon {
@@ -356,7 +356,7 @@ p {
 .metric-label {
   font-size: 12px;
   font-weight: 500;
-  color: #5b7365;
+  color: #475569;
 }
 
 .metric-icon {
@@ -388,14 +388,14 @@ p {
   height: 6px;
   width: 100%;
   border-radius: 999px;
-  background: #eaf3ed;
+  background: #e2e8f0;
   overflow: hidden;
 }
 
 .mini-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--emerald);
+  background: #d97706;
   transition: width 150ms ease;
 }
 
@@ -420,12 +420,12 @@ p {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px -28px rgba(4, 24, 18, 0.62);
+  box-shadow: 0 24px 60px -28px rgba(8, 11, 16, 0.72);
 }
 
 .map-topbar {
   padding: 14px 20px;
-  border-bottom: 1px solid #162638;
+  border-bottom: 1px solid #1e2736;
   background: var(--map-bar);
   display: flex;
   flex-wrap: wrap;
@@ -477,7 +477,7 @@ p {
   left: 10px;
   width: 14px;
   height: 14px;
-  color: #4ade80;
+  color: #f59e0b;
   pointer-events: none;
 }
 
@@ -485,8 +485,8 @@ p {
   height: 34px;
   padding: 0 28px 0 30px;
   border-radius: 10px;
-  background: #0f2136;
-  border: 1px solid #244162;
+  background: #151b23;
+  border: 1px solid #2b3545;
   color: #e2e8f0;
   font-family: var(--font-sans);
   font-size: 12px;
@@ -495,23 +495,23 @@ p {
 }
 
 .bus-select:hover {
-  background: #142b46;
+  background: #1e2530;
 }
 
 .bus-select:focus {
   outline: none;
-  border-color: #22c55e;
+  border-color: #f59e0b;
 }
 
 .bus-select option {
-  background: #0a1728;
+  background: #0d1117;
   color: #ffffff;
 }
 
 .map-bus-code {
   font-size: 12.5px;
   font-weight: 600;
-  color: #4ade80;
+  color: #fbbf24;
 }
 
 .map-subtitle {
@@ -525,12 +525,12 @@ p {
   align-items: center;
   gap: 8px;
   border-radius: 999px;
-  background: #07291a;
-  border: 1px solid rgba(34, 197, 94, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
-  color: #4ade80;
+  color: #fbbf24;
   white-space: nowrap;
 }
 
@@ -538,7 +538,7 @@ p {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #f59e0b;
 }
 
 .live-dot.is-pulsing {
@@ -671,7 +671,7 @@ input[type="range"].radar-scrubber::-webkit-slider-thumb {
   height: 16px;
   border-radius: 999px;
   background: #ffffff;
-  border: 2.5px solid #10b981;
+  border: 2.5px solid #f59e0b;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   transition: transform 140ms ease;
 }
@@ -685,7 +685,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   height: 16px;
   border-radius: 999px;
   background: #ffffff;
-  border: 2.5px solid #10b981;
+  border: 2.5px solid #f59e0b;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
@@ -738,13 +738,13 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 }
 
 .dot-origin {
-  background: #059669;
+  background: #f59e0b;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
 .dot-stop {
-  background: #08101a;
-  box-shadow: 0 0 0 2px #6ee7b7;
+  background: #0d1117;
+  box-shadow: 0 0 0 2px #fbbf24;
 }
 
 .dot-dest {
@@ -756,12 +756,12 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
+  background: #0d1117;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 1px #10b981;
+  box-shadow: 0 0 0 1px #f59e0b;
 }
 
 .legend-bus-avatar img {
@@ -776,20 +776,20 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   gap: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
-  color: #7d96ae;
+  color: #94a3b8;
 }
 
 .updated-readout {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #86efac;
+  color: #fbbf24;
 }
 
 .updated-readout svg {
   width: 13px;
   height: 13px;
-  color: #22c55e;
+  color: #f59e0b;
 }
 
 .sat-readout {
@@ -801,7 +801,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .sat-readout svg {
   width: 13px;
   height: 13px;
-  color: #4ade80;
+  color: #fbbf24;
 }
 
 /* Coach Summary & Diagnostics Card */
@@ -830,19 +830,19 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .coach-logo-box {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  padding: 4px;
+  border-radius: 14px;
+  background: #0d1117;
+  border: 1px solid #2b3544;
+  padding: 0;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 6px 16px -8px rgba(4, 120, 72, 0.22);
+  box-shadow: 0 6px 16px -8px rgba(17, 22, 29, 0.45);
 }
 
 .coach-logo-box img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .coach-identity {
@@ -858,12 +858,12 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .coach-model {
   font-size: 13px;
   font-weight: 500;
-  color: #374f42;
+  color: #334155;
 }
 
 .coach-plate {
   font-size: 12.5px;
-  color: #5b7365;
+  color: #64748b;
 }
 
 /* Occupancy Bar */
@@ -892,21 +892,21 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .occupancy-label svg {
   width: 14px;
   height: 14px;
-  color: var(--emerald);
+  color: #d97706;
 }
 
 .occupancy-bar {
   height: 8px;
   width: 100%;
   border-radius: 999px;
-  background: #eaf3ed;
+  background: #e2e8f0;
   overflow: hidden;
 }
 
 .occupancy-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--emerald);
+  background: #151b23;
   transition: width 260ms ease;
 }
 
@@ -936,7 +936,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 }
 
 .coach-details dt {
-  color: #5b7365;
+  color: #64748b;
 }
 
 .dt-icon {
@@ -948,7 +948,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .dt-icon svg {
   width: 14px;
   height: 14px;
-  color: var(--emerald);
+  color: #d97706;
 }
 
 .coach-details dd {
@@ -978,7 +978,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .health-title {
   font-size: 12px;
   font-weight: 600;
-  color: #5b7365;
+  color: #475569;
   margin-bottom: 12px;
 }
 
@@ -990,8 +990,8 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 
 .health-tile {
   border-radius: 12px;
-  background: #f5faf7;
-  border: 1px solid #e4efe8;
+  background: #f4f5f7;
+  border: 1px solid #e2e8f0;
   padding: 10px 12px;
 }
 
@@ -1000,7 +1000,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   align-items: center;
   gap: 5px;
   font-size: 11.5px;
-  color: #5b7365;
+  color: #64748b;
 }
 
 .health-label svg {
@@ -1029,7 +1029,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .coach-foot > div span {
   display: block;
   font-size: 11.5px;
-  color: #5b7365;
+  color: #64748b;
 }
 
 .align-center { text-align: center; }
@@ -1070,7 +1070,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 .elevation-strip {
   padding: 14px 24px;
   border-bottom: 1px solid var(--border-soft);
-  background: #f8fcfa;
+  background: #f8fafc;
 }
 
 .elevation-head {
@@ -1080,7 +1080,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  color: #5b7365;
+  color: #64748b;
   margin-bottom: 6px;
 }
 
@@ -1089,7 +1089,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: #374f42;
+  color: #1e293b;
 }
 
 .elevation-title svg {
@@ -1116,7 +1116,7 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 }
 
 .waypoints-table thead tr {
-  border-bottom: 1px solid #e7efea;
+  border-bottom: 1px solid #e2e8f0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-muted);
@@ -1139,15 +1139,15 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
 }
 
 .waypoints-table tbody tr:hover {
-  background: #f8fcfa;
+  background: #f8fafc;
 }
 
 .waypoints-table tbody tr.is-next {
-  background: rgba(240, 253, 244, 0.85);
+  background: rgba(254, 243, 199, 0.45);
 }
 
 .waypoints-table tbody tr.is-next:hover {
-  background: #e7f8ee;
+  background: rgba(254, 243, 199, 0.72);
 }
 
 .city-cell {
@@ -1161,10 +1161,10 @@ input[type="range"].radar-scrubber::-moz-range-thumb {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: #bfd1c6;
+  background: #cbd5e1;
 }
 
-.wp-dot-passed { background: #048440; }
+.wp-dot-passed { background: #151b23; }
 .wp-dot-next { background: #d97706; }
 .wp-dot-dest { background: #ffffff; box-shadow: inset 0 0 0 2px #ef4444; }
 .wp-dot-dest-passed { background: #ef4444; }

@@ -119,12 +119,12 @@
   color: #ffffff;
 }
 .sbz-btn-secondary {
-  background: #f5f9f6;
+  background: #f4f5f7;
   border-color: var(--border);
   color: var(--ink);
 }
 .sbz-btn-secondary:hover {
-  background: #eaf3ed;
+  background: #e9ecf1;
 }
 .sbz-btn-secondary.sbz-is-active {
   border-color: var(--emerald);
@@ -151,7 +151,7 @@
   border-radius: 12px;
   border: 1px solid var(--border);
   background: #ffffff;
-  color: #1f3a2c;
+  color: #151b23;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -160,14 +160,14 @@
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .sbz-corridor-btn:hover {
-  border-color: #9fd6b4;
-  background: #f5faf7;
+  border-color: #d97706;
+  background: #fef9ee;
 }
 .sbz-corridor-btn.sbz-is-active {
   background: var(--emerald-active);
   border-color: var(--emerald-active);
-  color: #ffffff;
-  box-shadow: 0 8px 18px -8px rgba(4, 150, 92, 0.55);
+  color: #fbbf24;
+  box-shadow: 0 8px 18px -8px rgba(17, 22, 29, 0.45);
 }
 .sbz-playback-controls {
   display: flex;
@@ -184,7 +184,7 @@
   font-size: 12.5px;
 }
 .sbz-btn-control:hover {
-  background: #f7faf8;
+  background: #f4f5f7;
 }
 .sbz-btn-icon {
   width: 36px;
@@ -212,7 +212,7 @@
 .sbz-metric-label {
   font-size: 12px;
   font-weight: 500;
-  color: #5b7365;
+  color: #5b6472;
 }
 .sbz-metric-value {
   margin-top: 6px;
@@ -273,7 +273,7 @@
 .sbz-map-bus-code {
   font-size: 12.5px;
   font-weight: 600;
-  color: #86efac;
+  color: #fbbf24;
 }
 .sbz-map-subtitle {
   margin-top: 2px;
@@ -285,19 +285,19 @@
   align-items: center;
   gap: 8px;
   border-radius: 999px;
-  background: #09281d;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(217, 119, 6, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
   padding: 5px 13px;
   font-size: 12px;
   font-weight: 600;
-  color: #34d399;
+  color: #fbbf24;
   white-space: nowrap;
 }
 .sbz-live-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10b981;
+  background: #f59e0b;
 }
 .sbz-live-dot.sbz-is-pulsing {
   animation: radar-pulse 1.6s ease-in-out infinite;
@@ -334,7 +334,7 @@
 }
 #sbzProgressScrubber {
   flex: 1;
-  accent-color: #10b981;
+  accent-color: #f59e0b;
   height: 6px;
   cursor: pointer;
 }
@@ -380,12 +380,12 @@
   border-radius: 50%;
 }
 .sbz-dot-origin {
-  background: #059669;
+  background: #f59e0b;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 .sbz-dot-stop {
-  background: #0a131e;
-  box-shadow: 0 0 0 2px #6ee7b7;
+  background: #0d1117;
+  box-shadow: 0 0 0 2px #fbbf24;
 }
 .sbz-dot-dest {
   background: #ef4444;
@@ -395,12 +395,12 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
+  background: #0d1117;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 1px #10b981;
+  box-shadow: 0 0 0 1px #f59e0b;
 }
 .sbz-legend-bus-avatar img {
   width: 100%;
@@ -431,16 +431,16 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  padding: 3px;
+  background: #0d1117;
+  border: 1px solid #2b3544;
+  padding: 0;
   flex-shrink: 0;
   overflow: hidden;
 }
 .sbz-coach-logo-box img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 .sbz-coach-head h3 {
   font-size: 16px;
@@ -464,7 +464,7 @@
   gap: 8px;
 }
 .sbz-coach-details dt {
-  color: #5b7365;
+  color: #5b6472;
 }
 .sbz-coach-details dd {
   margin: 0;
@@ -522,7 +522,7 @@
   font-size: 13.5px;
 }
 .sbz-waypoints-table thead tr {
-  border-bottom: 1px solid #e7efea;
+  border-bottom: 1px solid #e2e8f0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-muted);
@@ -541,13 +541,13 @@
   border-bottom: none;
 }
 .sbz-waypoints-table tbody tr:hover {
-  background: #f8fcfa;
+  background: #f4f5f7;
 }
 .sbz-waypoints-table tbody tr.sbz-is-next {
-  background: rgba(240, 253, 244, 0.85);
+  background: rgba(254, 243, 199, 0.55);
 }
 .sbz-waypoints-table tbody tr.sbz-is-next:hover {
-  background: #eaf8ef;
+  background: #fef3c7;
 }
 .sbz-align-right {
   text-align: right;
@@ -567,52 +567,52 @@
 /* Scoped inside the Smart Bus app */
 .sbz-radar-page { max-width: none; margin: 0; padding: 0; gap: 20px; }
 .sbz-radar-page .sbz-card { color: var(--ink); font-family: var(--font-sans); }
-.dark .sbz-radar-page .sbz-card { background: rgba(15,34,24,.9); border-color: rgba(74,222,128,.16); }
-.dark .sbz-radar-page .sbz-radar-title-row h1, .dark .sbz-radar-page .sbz-coach-head h3, .dark .sbz-radar-page .sbz-waypoints-head h3, .dark .sbz-radar-page .sbz-radar-title-row .sbz-sep, .dark .sbz-radar-page .sbz-coach-details dd { color: #e6f4ec; }
-.dark .sbz-radar-page .sbz-radio-subtitle, .dark .sbz-radar-page .sbz-radar-subtitle, .dark .sbz-radar-page .sbz-coach-details dt, .dark .sbz-radar-page .sbz-waypoints-head p, .dark .sbz-radar-page .sbz-waypoints-count, .dark .sbz-radar-page .sbz-coach-head p { color: #9fb8aa; }
-.dark .sbz-radar-page .sbz-corridor-btn, .dark .sbz-radar-page .sbz-btn-control { background: rgba(255,255,255,.05); border-color: rgba(74,222,128,.16); color: #d1fae5; }
-.dark .sbz-radar-page .sbz-btn-secondary { background: rgba(255,255,255,.06); border-color: rgba(74,222,128,.16); color: #d1fae5; }
-.dark .sbz-radar-page .sbz-radio-metric-label, .dark .sbz-radar-page .sbz-metric-label { color: #9fb8aa; }
-.dark .sbz-radar-page .sbz-metric-sub { color: #7e9a8b; }
-.dark .sbz-radar-page .sbz-waypoints-table thead tr { border-bottom-color: rgba(74,222,128,.14); color: #9fb8aa; }
-.dark .sbz-radar-page .sbz-waypoints-table tbody tr { border-bottom-color: rgba(74,222,128,.08); }
-.dark .sbz-radar-page .sbz-waypoints-table tbody tr:hover { background: rgba(52,211,153,.06); }
-.dark .sbz-radar-page .sbz-radio-metric-value.sbz-text-ink { color: #e6f4ec; }
+.dark .sbz-radar-page .sbz-card { background: rgba(17,22,29,.94); border-color: rgba(245,158,11,.16); }
+.dark .sbz-radar-page .sbz-radar-title-row h1, .dark .sbz-radar-page .sbz-coach-head h3, .dark .sbz-radar-page .sbz-waypoints-head h3, .dark .sbz-radar-page .sbz-radar-title-row .sbz-sep, .dark .sbz-radar-page .sbz-coach-details dd { color: #f1f5f9; }
+.dark .sbz-radar-page .sbz-radio-subtitle, .dark .sbz-radar-page .sbz-radar-subtitle, .dark .sbz-radar-page .sbz-coach-details dt, .dark .sbz-radar-page .sbz-waypoints-head p, .dark .sbz-radar-page .sbz-waypoints-count, .dark .sbz-radar-page .sbz-coach-head p { color: #94a3b8; }
+.dark .sbz-radar-page .sbz-corridor-btn, .dark .sbz-radar-page .sbz-btn-control { background: rgba(255,255,255,.05); border-color: rgba(245,158,11,.2); color: #f1f5f9; }
+.dark .sbz-radar-page .sbz-btn-secondary { background: rgba(255,255,255,.06); border-color: rgba(245,158,11,.2); color: #f1f5f9; }
+.dark .sbz-radar-page .sbz-radio-metric-label, .dark .sbz-radar-page .sbz-metric-label { color: #94a3b8; }
+.dark .sbz-radar-page .sbz-metric-sub { color: #64748b; }
+.dark .sbz-radar-page .sbz-waypoints-table thead tr { border-bottom-color: rgba(245,158,11,.16); color: #94a3b8; }
+.dark .sbz-radar-page .sbz-waypoints-table tbody tr { border-bottom-color: rgba(255,255,255,.08); }
+.dark .sbz-radar-page .sbz-waypoints-table tbody tr:hover { background: rgba(245,158,11,.08); }
+.dark .sbz-radar-page .sbz-radio-metric-value.sbz-text-ink { color: #f1f5f9; }
 .sbz-radar-page .sbz-text-ink { color: var(--ink); }
 
 /* Utility classes (scoped with sbz- prefix) */
 .sbz-tabular-nums { font-variant-numeric: tabular-nums; }
-.sbz-text-emerald { color: #048440; }
-.sbz-text-emerald-bright { color: #059669; }
-.sbz-text-ink { color: #0d2318; }
+.sbz-text-emerald { color: #d97706; }
+.sbz-text-emerald-bright { color: #f59e0b; }
+.sbz-text-ink { color: #11161d; }
 .sbz-text-amber { color: #d97706; }
 .sbz-text-sky { color: #0284c7; }
 .sbz-text-violet { color: #7c3aed; }
 .sbz-text-danger { color: #dc2626; }
-.dark .sbz-radar-page .sbz-text-ink { color: #e6f4ec; }
+.dark .sbz-radar-page .sbz-text-ink { color: #f1f5f9; }
 
-/* Design tokens from the radar package, scoped to the tracker tab */
+/* Design tokens scoped to the tracker tab (Obsidian & Signal Amber) */
 .sbz-radar-page {
-  --bg-canvas: #f5faf7;
+  --bg-canvas: #f4f5f7;
   --surface: #ffffff;
-  --border: #dce6df;
-  --border-soft: #eef4f0;
-  --ink: #0d2318;
-  --ink-muted: #4b6356;
-  --ink-subtle: #657c6f;
-  --emerald: #048440;
-  --emerald-bright: #059669;
-  --emerald-active: #04965c;
-  --emerald-tint: #eaf8ef;
+  --border: #d8dee6;
+  --border-soft: #ebeef2;
+  --ink: #11161d;
+  --ink-muted: #4b5563;
+  --ink-subtle: #64748b;
+  --emerald: #b45309;
+  --emerald-bright: #d97706;
+  --emerald-active: #151b23;
+  --emerald-tint: #fef3c7;
   --amber: #d97706;
-  --amber-btn: #facc15;
-  --amber-btn-hover: #eab308;
+  --amber-btn: #f59e0b;
+  --amber-btn-hover: #d97706;
   --sky: #0284c7;
   --violet: #7c3aed;
   --danger: #dc2626;
-  --map-bg: #0a131e;
-  --map-bar: #0c1724;
-  --map-border: #1b2c3f;
+  --map-bg: #0d1117;
+  --map-bar: #11161d;
+  --map-border: #1e2736;
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   font-family: var(--font-sans);
@@ -636,5 +636,5 @@
   height: 2400px;
   border: 0;
   display: block;
-  background: #f5faf7;
+  background: #f4f5f7;
 }

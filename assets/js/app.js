@@ -194,6 +194,7 @@ const I18N = {
     tierLoading: 'Loading available buses…',
     tierUnavailable: 'No bus on this date',
     tierNoTrips: 'No bus is available on this route and date. Choose another date or route.',
+    tierSelectPrompt: 'Choose a bus quality tier above to view assigned coach, driver, and departure time.',
     certifiedDriver: 'Certified Driver',
     reclinersLabel: 'Recliners',
     regPlate: 'Registration Plate',
@@ -423,6 +424,7 @@ const I18N = {
     tierLoading: 'ያሉትን አውቶቡሶች በመጫን ላይ…',
     tierUnavailable: 'በዚህ ቀን አውቶቡስ የለም',
     tierNoTrips: 'በዚህ መስመርና ቀን የሚገኝ አውቶቡስ የለም። እባክዎ ሌላ ቀን ወይም መስመር ይምረጡ።',
+    tierSelectPrompt: 'የተመደበውን አውቶቡስ፣ ሾፌር እና የመነሻ ሰዓት ለማየት ከላይ የአገልግሎት ደረጃ ይምረጡ።',
     certifiedDriver: 'ብቃቱ የተረጋገጠ ሹፌር',
     reclinersLabel: 'የምቾት መቀመጫዎች',
     regPlate: 'የሰሌዳ ቁጥር',
@@ -611,10 +613,13 @@ async function apiCall(action, payload) {
       body: JSON.stringify(payload || {})
     });
   } catch (netErr) {
-    throw new Error('Cannot reach the server. Please check that Apache and MySQL are running in XAMPP.');
+    throw new Error('Cannot reach the server. Please check your connection and try again.');
   }
   let data = null;
   try { data = await res.json(); } catch (e) {}
+  if (data && data.csrf && typeof SB_BOOT === 'object' && SB_BOOT) {
+    SB_BOOT.csrf = data.csrf;
+  }
   if (data && (data.sessionExpired || data.blocked)) {
     lockSessionUI(data.blocked ? 'blocked' : 'expired');
     const err = new Error(data.error || 'Session closed.');
@@ -737,14 +742,14 @@ async function refreshTrips(force) {
     state.tripsError = err.message || 'Could not load trips.';
   }
   state.tripsLoading = false;
-  const keep = state.availableTrips.find(tr => tr.id === state.selectedTripId && tr.bookable);
+  const keep = state.selectedTripId
+    ? state.availableTrips.find(tr => tr.id === state.selectedTripId && tr.bookable)
+    : null;
   if (keep) {
     selectTripLocal(keep, state.busClass);
   } else {
-    const preferred = state.availableTrips.find(tr => tr.bookable && tr.classCode === state.busClass);
-    const first = preferred || state.availableTrips.find(tr => tr.bookable);
-    if (first) selectTripLocal(first, state.busClass);
-    else { state.selectedTripId = null; state.selectedTrip = null; }
+    state.selectedTripId = null;
+    state.selectedTrip = null;
   }
   if (state.activeTab === 'book' && !state.issuedTicket) render();
   refreshTakenSeats(true);
@@ -777,7 +782,7 @@ const RADAR_LON_MIN = 35.95;
 const RADAR_LON_MAX = 43.65;
 const RADAR_LAT_MIN = 5.55;
 const RADAR_LAT_MAX = 14.05;
-const RADAR_LOGO_SRC = 'assets/img/smart_bus_logo.jpg';
+const RADAR_LOGO_SRC = 'assets/img/smart_bus_emblem.jpg?v=3';
 
 function radarProject(lon, lat) {
   const padX = 76;
@@ -971,13 +976,13 @@ function renderRadarMapDom() {
   radarEl('path', { d: 'M 200 0 L 0 0 0 200', fill: 'none', stroke: '#1A2E44', 'stroke-width': 1.2 }, major);
 
   const hubGlow = radarEl('radialGradient', { id: 'sbzHubGlow', cx: '50%', cy: '50%', r: '50%' }, defs);
-  radarEl('stop', { offset: '0%', 'stop-color': '#10B981', 'stop-opacity': 0.24 }, hubGlow);
-  radarEl('stop', { offset: '100%', 'stop-color': '#10B981', 'stop-opacity': 0 }, hubGlow);
+  radarEl('stop', { offset: '0%', 'stop-color': '#F59E0B', 'stop-opacity': 0.24 }, hubGlow);
+  radarEl('stop', { offset: '100%', 'stop-color': '#F59E0B', 'stop-opacity': 0 }, hubGlow);
 
   const busHalo = radarEl('radialGradient', { id: 'sbzBusHalo', cx: '50%', cy: '50%', r: '50%' }, defs);
-  radarEl('stop', { offset: '0%', 'stop-color': '#10B981', 'stop-opacity': 0.48 }, busHalo);
-  radarEl('stop', { offset: '65%', 'stop-color': '#10B981', 'stop-opacity': 0.14 }, busHalo);
-  radarEl('stop', { offset: '100%', 'stop-color': '#10B981', 'stop-opacity': 0 }, busHalo);
+  radarEl('stop', { offset: '0%', 'stop-color': '#F59E0B', 'stop-opacity': 0.48 }, busHalo);
+  radarEl('stop', { offset: '65%', 'stop-color': '#F59E0B', 'stop-opacity': 0.14 }, busHalo);
+  radarEl('stop', { offset: '100%', 'stop-color': '#F59E0B', 'stop-opacity': 0 }, busHalo);
 
   const clip = radarEl('clipPath', { id: 'sbzBusLogoClip' }, defs);
   radarEl('circle', { cx: 0, cy: 0, r: 19 }, clip);
@@ -1010,8 +1015,8 @@ function renderRadarMapDom() {
       const g = radarEl('g', { class: 'sbz-clickable', opacity: 0.6 }, svg);
       const d = radarSmoothPath(c.pathPoints);
       radarEl('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 18 }, g);
-      radarEl('path', { d, fill: 'none', stroke: '#1F3E37', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
-      radarEl('path', { d, fill: 'none', stroke: '#2E5F52', 'stroke-width': 1.25, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round' }, g);
+      radarEl('path', { d, fill: 'none', stroke: '#1E293B', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+      radarEl('path', { d, fill: 'none', stroke: '#475569', 'stroke-width': 1.25, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round' }, g);
       g.addEventListener('click', () => handleSelectTrackerCorridor(c.id));
     });
 
@@ -1027,16 +1032,16 @@ function renderRadarMapDom() {
   });
 
   const activeD = radarSmoothPath(corridor.pathPoints);
-  radarEl('path', { d: activeD, fill: 'none', stroke: '#0E2720', 'stroke-width': 9.5, 'stroke-linecap': 'round' }, svg);
-  trackerRadar.activePathEl = radarEl('path', { d: activeD, fill: 'none', stroke: '#386B5B', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, svg);
-  radarEl('path', { d: activeD, fill: 'none', stroke: '#94A3B8', 'stroke-width': 1.2, 'stroke-dasharray': '5 7', opacity: 0.55 }, svg);
-  radarEl('path', { id: 'sbzCompletedTrail', d: activeD, fill: 'none', stroke: '#10B981', 'stroke-width': 5.5, 'stroke-linecap': 'round' }, svg);
+  radarEl('path', { d: activeD, fill: 'none', stroke: '#11161D', 'stroke-width': 9.5, 'stroke-linecap': 'round' }, svg);
+  trackerRadar.activePathEl = radarEl('path', { d: activeD, fill: 'none', stroke: '#B45309', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, svg);
+  radarEl('path', { d: activeD, fill: 'none', stroke: '#FDE68A', 'stroke-width': 1.2, 'stroke-dasharray': '5 7', opacity: 0.55 }, svg);
+  radarEl('path', { id: 'sbzCompletedTrail', d: activeD, fill: 'none', stroke: '#F59E0B', 'stroke-width': 5.5, 'stroke-linecap': 'round' }, svg);
 
   const shieldIdx = Math.max(1, Math.floor((corridor.pathPoints.length - 1) * 0.6));
   const sp = radarProject(corridor.pathPoints[shieldIdx].lon, corridor.pathPoints[shieldIdx].lat);
   const sg = radarEl('g', { transform: 'translate(' + (sp.x - 28) + ',' + (sp.y - 12) + ')' }, svg);
-  radarEl('rect', { x: -14, y: -10, width: 28, height: 20, rx: 5, fill: '#064E3B', stroke: '#34D399', 'stroke-width': 1.2 }, sg);
-  const st = radarEl('text', { x: 0, y: 3.5, 'text-anchor': 'middle', fill: '#ECFDF5', 'font-size': 10, 'font-weight': 700 }, sg);
+  radarEl('rect', { x: -14, y: -10, width: 28, height: 20, rx: 5, fill: '#151B23', stroke: '#F59E0B', 'stroke-width': 1.2 }, sg);
+  const st = radarEl('text', { x: 0, y: 3.5, 'text-anchor': 'middle', fill: '#FEF3C7', 'font-size': 10, 'font-weight': 700 }, sg);
   st.textContent = corridor.highwayShield;
 
   const activeNames = new Set(corridor.stops.map(s => s.name));
@@ -1051,7 +1056,7 @@ function renderRadarMapDom() {
         cy: p.y,
         r: city.primary ? 5.5 : 4.2,
         fill: '#0E1B2A',
-        stroke: city.primary ? '#4E8F7C' : '#3E607A',
+        stroke: city.primary ? '#FBBF24' : '#3E607A',
         'stroke-width': city.primary ? 2 : 1.6
       }, g);
       const label = radarEl('text', {
@@ -1079,8 +1084,8 @@ function renderRadarMapDom() {
         cx: p.x,
         cy: p.y,
         r: 5.5,
-        fill: '#0A131E',
-        stroke: '#6EE7B7',
+        fill: '#0D1117',
+        stroke: '#FBBF24',
         'stroke-width': 2,
         'data-stop-km': stop.kmFromOrigin
       }, g);
@@ -1107,29 +1112,29 @@ function renderRadarMapDom() {
   const dp = radarProject(dest.lon, dest.lat);
 
   radarEl('circle', { cx: op.x, cy: op.y, r: 28, fill: 'url(#sbzHubGlow)' }, svg);
-  radarEl('circle', { cx: op.x, cy: op.y, r: 9.5, fill: '#059669', stroke: '#FFFFFF', 'stroke-width': 3 }, svg);
-  const ot = radarEl('text', { x: op.x - 16, y: op.y - 12, 'text-anchor': 'end', fill: '#FFFFFF', 'font-size': 15, 'font-weight': 700, stroke: '#0A131E', 'stroke-width': 5, 'paint-order': 'stroke' }, svg);
+  radarEl('circle', { cx: op.x, cy: op.y, r: 9.5, fill: '#F59E0B', stroke: '#FFFFFF', 'stroke-width': 3 }, svg);
+  const ot = radarEl('text', { x: op.x - 16, y: op.y - 12, 'text-anchor': 'end', fill: '#FFFFFF', 'font-size': 15, 'font-weight': 700, stroke: '#0D1117', 'stroke-width': 5, 'paint-order': 'stroke' }, svg);
   ot.textContent = origin.name;
 
   radarEl('circle', { cx: dp.x, cy: dp.y, r: 9.5, fill: '#EF4444', stroke: '#FFFFFF', 'stroke-width': 3 }, svg);
-  const dt = radarEl('text', { x: dp.x, y: dp.y + 28, 'text-anchor': 'middle', fill: '#FFFFFF', 'font-size': 15, 'font-weight': 700, stroke: '#0A131E', 'stroke-width': 5, 'paint-order': 'stroke' }, svg);
+  const dt = radarEl('text', { x: dp.x, y: dp.y + 28, 'text-anchor': 'middle', fill: '#FFFFFF', 'font-size': 15, 'font-weight': 700, stroke: '#0D1117', 'stroke-width': 5, 'paint-order': 'stroke' }, svg);
   dt.textContent = dest.name;
 
   const busGroup = radarEl('g', { id: 'sbzBusBeacon' }, svg);
   radarEl('circle', { cx: 0, cy: 0, r: 42, fill: 'url(#sbzBusHalo)' }, busGroup);
   const pointer = radarEl('g', { id: 'sbzBusPointer' }, busGroup);
-  radarEl('path', { d: 'M 27 0 L 18 -6.5 L 20 0 L 18 6.5 Z', fill: '#34D399' }, pointer);
-  radarEl('circle', { cx: 0, cy: 0, r: 21, fill: '#FFFFFF', stroke: '#10B981', 'stroke-width': 2.5 }, busGroup);
+  radarEl('path', { d: 'M 27 0 L 18 -6.5 L 20 0 L 18 6.5 Z', fill: '#FBBF24' }, pointer);
+  radarEl('circle', { cx: 0, cy: 0, r: 21, fill: '#0D1117', stroke: '#F59E0B', 'stroke-width': 2.5 }, busGroup);
   const img = radarEl('image', { x: -19, y: -19, width: 38, height: 38, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#sbzBusLogoClip)' }, busGroup);
   img.setAttribute('href', RADAR_LOGO_SRC);
   const tag = radarEl('g', { transform: 'translate(28,-4)' }, busGroup);
-  radarEl('rect', { x: 0, y: -12, width: 74, height: 22, rx: 6, fill: '#0D1F2D', stroke: '#10B981', 'stroke-width': 1 }, tag);
-  const tagText = radarEl('text', { x: 37, y: 3, 'text-anchor': 'middle', fill: '#ECFDF5', 'font-size': 11, 'font-weight': 700, 'font-family': 'ui-monospace, monospace' }, tag);
+  radarEl('rect', { x: 0, y: -12, width: 74, height: 22, rx: 6, fill: '#11161D', stroke: '#F59E0B', 'stroke-width': 1 }, tag);
+  const tagText = radarEl('text', { x: 37, y: 3, 'text-anchor': 'middle', fill: '#FEF3C7', 'font-size': 11, 'font-weight': 700, 'font-family': 'ui-monospace, monospace' }, tag);
   tagText.textContent = corridor.busCode;
 
   const cg = radarEl('g', { transform: 'translate(' + (RADAR_MAP_WIDTH - 44) + ',44)' }, svg);
-  radarEl('circle', { r: 19, fill: '#0C1724', stroke: '#22364C', 'stroke-width': 1 }, cg);
-  radarEl('path', { d: 'M 0 -12 L 4 0 L 0 -2 L -4 0 Z', fill: '#34D399' }, cg);
+  radarEl('circle', { r: 19, fill: '#11161D', stroke: '#2B3544', 'stroke-width': 1 }, cg);
+  radarEl('path', { d: 'M 0 -12 L 4 0 L 0 -2 L -4 0 Z', fill: '#FBBF24' }, cg);
   radarEl('path', { d: 'M 0 12 L 3.5 0 L 0 2 L -3.5 0 Z', fill: '#475D73' }, cg);
   const nt = radarEl('text', { y: -15, 'text-anchor': 'middle', fill: '#94A3B8', 'font-size': 8.5, 'font-weight': 700 }, cg);
   nt.textContent = 'N';
@@ -1179,8 +1184,8 @@ function updateRadarUI() {
     svg.querySelectorAll('circle[data-stop-km]').forEach(node => {
       const km = Number(node.getAttribute('data-stop-km'));
       const passed = completedKm >= km;
-      node.setAttribute('fill', passed ? '#10B981' : '#0A131E');
-      node.setAttribute('stroke', passed ? '#ECFDF5' : '#6EE7B7');
+      node.setAttribute('fill', passed ? '#F59E0B' : '#0D1117');
+      node.setAttribute('stroke', passed ? '#FEF3C7' : '#FBBF24');
     });
   }
 
@@ -1981,7 +1986,7 @@ function render() {
             particleCount: 70,
             spread: 80,
             origin: { y: 0.6 },
-            colors: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6']
+            colors: ['#151b23', '#d97706', '#f59e0b', '#64748b']
           });
         }
       } catch (e) {}
@@ -2003,103 +2008,148 @@ setInterval(updateLiveClock, 1000);
 
 function renderHeader() {
   const f = state.activeTab === 'fleet';
-  const pills = [
-    { key: 'book', label: t('navBuy'), icon: 'ticket', active: state.activeTab === 'book', badge: 0 },
-    { key: 'schedule', label: t('navSchedule'), icon: 'calendar-days', active: f && state.fleetViewMode !== 'fleet', badge: 0 },
-    { key: 'trips', label: t('navTrips'), icon: 'history', active: state.activeTab === 'history', badge: state.ticketsHistory.length },
-    { key: 'vehicles', label: t('navVehicles'), icon: 'bus', active: f && state.fleetViewMode === 'fleet', badge: 0 },
+  const navItems = [
+    { key: 'book', label: t('navBuy'), active: state.activeTab === 'book', count: 0 },
+    { key: 'schedule', label: t('navSchedule'), active: f && state.fleetViewMode !== 'fleet', count: 0 },
+    { key: 'trips', label: t('navTrips'), active: state.activeTab === 'history', count: state.ticketsHistory.length },
+    { key: 'vehicles', label: t('navVehicles'), active: f && state.fleetViewMode === 'fleet', count: 0 },
+    { key: 'tracker', label: t('navRadarShort') || 'Live Radar', active: state.activeTab === 'tracker', count: 0 },
   ].map(p => `
-    <button type="button" onclick="handleNav('${p.key}')" ${p.active ? 'aria-current="page"' : ''} class="sb-pill ${p.active ? 'sb-pill-active' : ''}">
-      ${icon(p.icon, 'w-4 h-4')}${p.label}${p.badge > 0 ? `<span class="ml-1 inline-flex items-center justify-center min-w-[1.35rem] h-[1.35rem] px-1 rounded-full text-[11px] ${p.active ? 'bg-white text-red-500' : 'bg-red-500 text-white'}">${p.badge}</span>` : ''}
+    <button type="button" onclick="handleNav('${p.key}')" ${p.active ? 'aria-current="page"' : ''} class="sb-nav-link${p.active ? ' is-active' : ''}">
+      <span>${esc(p.label)}</span>${p.count > 0 ? `<span class="sb-nav-count">${p.count}</span>` : ''}
     </button>`).join('');
 
-  const langBtn = (code, label) => `<button type="button" onclick="handleLangChange('${code}')" class="flex-1 px-3 py-2 rounded-full text-xs font-extrabold transition ${state.lang === code ? 'bg-emerald-500 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${label}</button>`;
+  const langBtn = (code, label) => `<button type="button" onclick="handleLangChange('${code}')" class="flex-1 px-3 py-2 rounded-lg text-xs font-semibold border transition ${state.lang === code ? 'bg-brand-700 dark:bg-amber-500 text-white dark:text-slate-950 border-brand-700 dark:border-amber-500' : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}">${label}</button>`;
 
   const settings = state.settingsOpen ? `
     <div class="fixed inset-0 z-40" onclick="handleToggleSettings()"></div>
-    <div class="absolute right-0 top-14 z-50 w-72 glass-card p-4 space-y-3 animate-fade-in bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">${esc(t('languageLabel'))}</div>
+    <div class="sb-popover space-y-2.5 animate-fade-in">
+      <div class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">${esc(t('languageLabel'))}</div>
       <div class="flex items-center gap-2">${langBtn('en', 'English')}${langBtn('am', 'አማርኛ')}</div>
-      <button type="button" onclick="handleToggleTheme()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-bold text-slate-800 dark:text-slate-100 transition">
-        ${icon(state.theme === 'dark' ? 'sun' : 'moon', 'w-4 h-4 text-amber-500')} ${esc(state.theme === 'dark' ? t('lightMode') : t('darkMode'))}
+
+      <div class="h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
+
+      <button type="button" onclick="handleNav('verify')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition ${state.activeTab === 'verify' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 font-semibold' : ''}">
+        ${icon('user-check', 'w-4 h-4')} <span>${esc(t('inspectorTitle'))}</span>
       </button>
-      <div class="flex items-center justify-between px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-800 dark:text-slate-100">
-        <span class="flex items-center gap-2"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> ${esc(t('liveLabel'))}</span>
-        <span id="header-live-clock" class="font-mono">--:--:--</span>
+      <button type="button" onclick="handleNav('analytics')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition ${state.activeTab === 'analytics' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 font-semibold' : ''}">
+        ${icon('bar-chart-3', 'w-4 h-4')} <span>${esc(t('analyticsTab'))}</span>
+      </button>
+      <button type="button" onclick="handleToggleTheme()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+        ${icon(state.theme === 'dark' ? 'sun' : 'moon', 'w-4 h-4 text-amber-500')} <span>${esc(state.theme === 'dark' ? t('lightMode') : t('darkMode'))}</span>
+      </button>
+
+      <div class="h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
+
+      <div class="flex items-center justify-between px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <span>${esc(t('liveLabel'))}</span>
+        <span id="header-live-clock" class="font-mono text-slate-800 dark:text-slate-200 tabular-nums">--:--:--</span>
       </div>
-      <div class="flex items-center justify-between px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+      <div class="flex items-center justify-between px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
         <span>${esc(t('sessionExpiresIn'))}</span>
-        <span id="sb-session-countdown" class="font-mono ${state.sessionSecondsLeft <= 15 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}">${state.sessionSecondsLeft}s</span>
+        <span id="sb-session-countdown" class="font-mono tabular-nums ${state.sessionSecondsLeft <= 15 ? 'text-red-500' : 'text-amber-600 dark:text-amber-400'}">${state.sessionSecondsLeft}s</span>
       </div>
-      <a href="admin/" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+
+      <a href="/admin/" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#151B23] hover:bg-[#0D1117] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-sm font-semibold transition">
         ${icon('layout-dashboard', 'w-4 h-4')} ${esc(t('adminPanel'))}
       </a>
     </div>` : '';
 
+  const mobileBtn = (key, ic, label, active) => `
+    <button type="button" onclick="handleNav('${key}')" ${active ? 'aria-current="page"' : ''} class="sb-bottom-nav-btn${active ? ' is-active' : ''}">
+      ${icon(ic, 'w-4 h-4')}
+      <span>${esc(label)}</span>
+    </button>`;
+
   return `
-    <header class="relative z-30 px-4 sm:px-8 pt-5 no-print">
-      <div class="max-w-[1500px] mx-auto flex flex-wrap items-center justify-between gap-3 sb-main-pad">
-        <a href="index.php" class="flex items-center gap-3 text-left" aria-label="${esc(t('brandName'))} — home page">
-          <img src="assets/img/admin-logo.png" alt="Smart Bus Express logo" class="w-12 h-12 rounded-2xl object-contain bg-white/80 p-1 shadow-sm" />
-          <span class="hidden sm:block">
-            <span class="block sb-title text-lg leading-none">${esc(t('brandName'))}</span>
-            <span class="block text-[11px] sb-sub">${esc(t('tagline'))}</span>
-          </span>
+    <header class="sb-topbar no-print">
+      <div class="sb-topbar-inner">
+        <a href="index.php" class="sb-brand" aria-label="${esc(t('brandName'))} — home page">
+          <img src="assets/img/smart_bus_emblem.jpg?v=3" alt="Smart Bus Express" class="sb-brand-mark" />
+          <span class="sb-brand-name">${esc(t('brandName'))}</span>
         </a>
 
-        <nav class="sb-pillbar order-3 md:order-none w-full md:w-auto" aria-label="${esc(t('brandName'))}">${pills}</nav>
+        <nav class="sb-nav" aria-label="Primary navigation">${navItems}</nav>
 
-        <div class="relative flex items-center gap-2.5">
-          <span class="sb-chip hidden sm:inline-flex">${icon('map-pin', 'w-4 h-4')}<span class="text-xs font-semibold opacity-70">${esc(t('yourLocation'))}:</span><b>${esc(state.route.from)}</b></span>
+        <div class="relative flex items-center gap-2 shrink-0">
           <button type="button" onclick="handleToggleTheme()" class="sb-round" title="${esc(state.theme === 'dark' ? t('lightMode') : t('darkMode'))}" aria-label="${esc(state.theme === 'dark' ? t('lightMode') : t('darkMode'))}">
-            ${icon(state.theme === 'dark' ? 'sun' : 'moon', 'w-5 h-5 text-amber-500')}
+            ${icon(state.theme === 'dark' ? 'sun' : 'moon', 'w-4 h-4 text-amber-500')}
           </button>
-          <button type="button" onclick="handleToggleSettings()" class="sb-round" title="${esc(t('settingsLabel'))}" aria-label="${esc(t('settingsLabel'))}">${icon('settings', 'w-5 h-5')}</button>
+          <button type="button" onclick="handleToggleSettings()" class="sb-round" title="${esc(t('settingsLabel'))}" aria-label="${esc(t('settingsLabel'))}" aria-expanded="${state.settingsOpen ? 'true' : 'false'}">
+            ${icon('sliders-horizontal', 'w-4 h-4')}
+          </button>
+          <a href="/admin/" class="sb-header-cta hidden sm:inline-flex">
+            ${icon('layout-dashboard', 'w-3.5 h-3.5')}
+            <span>${esc(t('navAdminShort') || 'Admin')}</span>
+          </a>
           ${settings}
         </div>
       </div>
     </header>
 
-    <!-- right operations dock (desktop) -->
-    <aside class="sb-dock no-print" aria-label="${esc(t('settingsLabel'))}">
-      ${navDockBtn("handleNav('book'); handleResetBookingForm()", 'arrow-left', t('navNewShort'), t('newBooking'), false)}
-      <button type="button" onclick="handleNav('book')" class="sb-dock-btn${state.activeTab === 'book' ? ' is-active' : ''}" title="${esc(t('bookTab'))}" aria-label="${esc(t('bookTab'))}" ${state.activeTab === 'book' ? 'aria-current="page"' : ''}>
-        <span class="sb-dock-ico"><img src="assets/img/admin-logo.png" alt="" class="w-4 h-4 object-contain" /></span>
-        <span class="sb-dock-lbl">${esc(t('navBookShort'))}</span>
-      </button>
-      <span class="sb-dock-sep" aria-hidden="true"></span>
-      ${navDockBtn("handleNav('tracker')", 'map-pin', t('navRadarShort'), t('liveRadarTitle'), state.activeTab === 'tracker')}
-      ${navDockBtn("handleNav('verify')", 'user-check', t('navInspectorShort'), t('inspectorTitle'), state.activeTab === 'verify')}
-      ${navDockBtn("handleNav('analytics')", 'bar-chart-3', t('navOperatorShort'), t('analyticsTab'), state.activeTab === 'analytics')}
-      <span class="sb-dock-sep" aria-hidden="true"></span>
-      <a href="admin/" title="${esc(t('adminPanel'))}" aria-label="${esc(t('adminPanel'))}" class="sb-dock-btn">
-        <span class="sb-dock-ico">${icon('layout-dashboard', 'w-4 h-4')}</span>
-        <span class="sb-dock-lbl">${esc(t('navAdminShort'))}</span>
-      </a>
-    </aside>
-
-    <!-- bottom icon bar (mobile) -->
-    <nav class="sb-bottom-nav no-print">
-      ${navRoundBtn("handleNav('book')", 'bus', t('bookTab'), state.activeTab === 'book', 0)}
-      ${navRoundBtn("handleNav('tracker')", 'map-pin', t('trackerTab'), state.activeTab === 'tracker', 0)}
-      ${navRoundBtn("handleNav('verify')", 'user-check', t('verifyTab'), state.activeTab === 'verify', 0)}
-      ${navRoundBtn("handleNav('analytics')", 'bar-chart-3', t('analyticsTab'), state.activeTab === 'analytics', 0)}
-      <a href="admin/" class="sb-round" title="${esc(t('adminPanel'))}" aria-label="${esc(t('adminPanel'))}">${icon('layout-dashboard', 'w-5 h-5')}</a>
+    <!-- compact mobile bottom navigation -->
+    <nav class="sb-bottom-nav no-print" aria-label="Mobile navigation">
+      ${mobileBtn('book', 'ticket', t('navBookShort') || 'Book', state.activeTab === 'book')}
+      ${mobileBtn('schedule', 'calendar-days', t('navSchedule') || 'Schedule', f && state.fleetViewMode !== 'fleet')}
+      ${mobileBtn('trips', 'history', t('navTrips') || 'Trips', state.activeTab === 'history')}
+      ${mobileBtn('tracker', 'map-pin', t('navRadarShort') || 'Radar', state.activeTab === 'tracker')}
+      ${mobileBtn('verify', 'user-check', t('navInspectorShort') || 'Check', state.activeTab === 'verify')}
     </nav>
   `;
 }
 
 /* ==========================================================================
-   MINT UI KIT — bus illustration, nav helpers
+   MEDIA HELPERS — Studio fleet photography & resilient avatar fallback
    ========================================================================== */
 
 const BUS_PHOTOS = {
-  'Economy': 'assets/img/tier-economy.jpg',
-  'Standard': 'assets/img/tier-standard.jpg',
-  'Luxury': 'assets/img/tier-luxury.jpg',
-  'VIP Premium': 'assets/img/tier-vip.jpg',
-  'Fastest': 'assets/img/tier-fastest.jpg'
+  'Economy': 'assets/img/tier_economy_modern.jpg',
+  'Standard': 'assets/img/tier_standard_express.jpg',
+  'Luxury': 'assets/img/tier_luxury_liner.jpg',
+  'VIP Premium': 'assets/img/tier_vip_executive.jpg',
+  'Fastest': 'assets/img/tier_fastest_bullet.jpg'
 };
+
+const BUS_CABIN_PHOTOS = {
+  'Economy': 'assets/img/cabin_economy_obsidian.jpg',
+  'Standard': 'assets/img/cabin_economy_obsidian.jpg',
+  'Luxury': 'assets/img/coach_interior_lounge.jpg',
+  'VIP Premium': 'assets/img/cabin_vip_obsidian.jpg',
+  'Fastest': 'assets/img/cabin_express_cockpit.jpg'
+};
+
+function busMediaSrc(tierKey, view) {
+  const mode = view || state.showcaseView || 'exterior';
+  if (mode === 'interior') return BUS_CABIN_PHOTOS[tierKey] || BUS_CABIN_PHOTOS['Economy'];
+  return BUS_PHOTOS[tierKey] || BUS_PHOTOS['Economy'];
+}
+
+function busMediaCaption(tierKey, view) {
+  const mode = view || state.showcaseView || 'exterior';
+  if (mode === 'interior') {
+    return tierKey === 'Fastest' ? 'Fastest Express Cockpit & Lounge' : `${tierKey} Cabin Lounge`;
+  }
+  return `${tierKey} Studio Exterior`;
+}
+
+function handleShowcaseView(mode) {
+  state.showcaseView = mode === 'interior' ? 'interior' : 'exterior';
+  render();
+}
+
+function driverInitials(name) {
+  const parts = String(name || 'SB').trim().split(/\s+/).filter(Boolean);
+  return (parts[0]?.[0] || 'S') + (parts[1]?.[0] || parts[0]?.[1] || 'B');
+}
+
+function driverAvatarHtml(src, name, sizeClass = 'w-9 h-9 rounded-full') {
+  const initials = esc(driverInitials(name).toUpperCase());
+  const alt = esc(name || 'Licensed driver');
+  if (src) {
+    return `<span class="relative inline-flex ${sizeClass} overflow-hidden shrink-0 sb-avatar-initials" aria-label="${alt}">${initials}<img src="${esc(src)}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()" /></span>`;
+  }
+  return `<span class="${sizeClass} sb-avatar-initials" aria-label="${alt}">${initials}</span>`;
+}
 
 // 360-degree turntable frame data per service tier (ported from the reference React app).
 const TURNABLES = {
@@ -2161,7 +2211,7 @@ function busPhoto(quality) {
 
 function busIllustration(quality) {
   const pal = {
-    'Economy': ['#ecfdf5', '#34d399', '#059669'],
+    'Economy': ['#1e2530', '#f59e0b', '#d97706'],
     'Standard': ['#eff6ff', '#60a5fa', '#0284c7'],
     'Luxury': ['#fffbeb', '#fbbf24', '#d97706'],
     'VIP Premium': ['#f5f3ff', '#a78bfa', '#7c3aed'],
@@ -2285,7 +2335,7 @@ function renderMain() {
   }
 
   return `
-    <main class="flex-1 w-full max-w-[1500px] mx-auto px-4 sm:px-8 pt-6 pb-28 lg:pb-12 sb-main-pad">
+    <main class="flex-1 w-full max-w-[1380px] mx-auto px-5 sm:px-8 pt-6 pb-24 lg:pb-14 sb-main-pad">
       ${content}
     </main>
   `;
@@ -2353,7 +2403,7 @@ function renderRouteInfoCard(bare) {
         <button type="button" onclick="handleSwapRoute()" class="sb-round shrink-0" title="${esc(t('swapLabel'))}" aria-label="${esc(t('swapLabel'))}">${icon('arrow-left-right', 'w-5 h-5')}</button>
         <div class="min-w-0"><div class="font-extrabold text-lg text-slate-900 dark:text-white truncate">${esc(r.to)}</div><div class="sb-sub text-sm">${esc(t('destination'))}</div></div>
       </div>
-      <div class="h-px bg-emerald-900/10 dark:bg-white/10"></div>
+      <div class="h-px bg-slate-200 dark:bg-white/10"></div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         ${stat(esc(bus.departureTime), t('departureTime'))}
         ${stat(esc(addHoursToTime(bus.departureTime, bus.baseDurationHours)), t('arrivalTime'))}
@@ -2367,12 +2417,24 @@ function renderRouteInfoCard(bare) {
 function renderTrending() {
   const from = state.route.from;
   const chips = CITIES.filter(c => c !== from).slice(0, 8).map(c => `
-    <button type="button" data-from="${esc(from)}" data-to="${esc(c)}" onclick="handleQuickRoute(this.dataset.from, this.dataset.to)" class="sb-chip hover:bg-white dark:hover:bg-white/20 transition">${esc(from)} - ${esc(c)}</button>`).join('');
+    <button type="button" data-from="${esc(from)}" data-to="${esc(c)}" onclick="handleQuickRoute(this.dataset.from, this.dataset.to)" class="sb-chip hover:border-amber-500 dark:hover:border-amber-400 transition">${esc(from)} → ${esc(c)}</button>`).join('');
   return `
-    <div class="glass-card p-5 sm:p-6">
-      <h3 class="sb-title text-xl mb-4">${esc(t('trending'))}</h3>
-      <div class="flex flex-wrap gap-2.5">${chips}</div>
-    </div>`;
+    <section class="glass-card overflow-hidden">
+      <div class="relative h-44 sm:h-52 w-full overflow-hidden bg-[#0D1117]">
+        <img src="assets/img/coach_lineup_obsidian.jpg" alt="Smart Bus Express Obsidian & Amber fleet lineup" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center" />
+        <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg, rgba(10,13,18,0.22) 0%, rgba(10,13,18,0.88) 100%)"></div>
+        <div class="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-amber-400">National Express Fleet</p>
+            <h3 class="mt-1 font-display text-xl sm:text-2xl font-bold text-white">${esc(t('trending'))}</h3>
+          </div>
+          <span class="font-mono text-xs text-slate-200 tabular-nums">14 cities · Daily departures</span>
+        </div>
+      </div>
+      <div class="p-5 sm:p-6">
+        <div class="flex flex-wrap gap-2.5">${chips}</div>
+      </div>
+    </section>`;
 }
 
 const VIDEO_CHAPTERS = [
@@ -2406,34 +2468,69 @@ function sbHeroToggle() {
   if (v.paused) { v.play().catch(() => {}); window.__sbHeroUserPaused = false; } else { v.pause(); window.__sbHeroUserPaused = true; }
 }
 
+function sbHeroMode(mode) {
+  const v = document.getElementById('sb-hero-video');
+  const p = document.getElementById('sb-hero-poster');
+  const btn = document.getElementById('sb-hero-toggle');
+  const mVid = document.getElementById('sb-hm-vid');
+  const mImg = document.getElementById('sb-hm-img');
+  const showPhoto = mode === 'photo';
+  if (v) {
+    if (showPhoto) { v.pause(); v.style.opacity = '0'; }
+    else { v.style.opacity = '1'; v.play().catch(() => {}); }
+  }
+  if (p) p.style.display = showPhoto ? 'block' : 'none';
+  if (btn) btn.style.display = showPhoto ? 'none' : 'flex';
+  const active = 'bg-white text-slate-950';
+  const idle = 'bg-black/45 text-white hover:bg-black/70';
+  if (mVid) mVid.className = `px-2.5 py-1 rounded-md font-mono text-[11px] font-medium border border-white/20 transition cursor-pointer ${showPhoto ? idle : active}`;
+  if (mImg) mImg.className = `px-2.5 py-1 rounded-md font-mono text-[11px] font-medium border border-white/20 transition cursor-pointer ${showPhoto ? active : idle}`;
+}
+
 function renderHeroBanner() {
   return `
-    <section class="relative overflow-hidden rounded-[28px] border border-white/80 dark:border-white/10 bg-[#0d2218] min-h-[240px] sm:min-h-[280px] lg:min-h-[320px] flex items-center px-6 py-8 sm:px-9 sm:py-10 lg:px-11 lg:py-11 shadow-sm sb-hero-stage">
+    <section class="sb-hero-stage flex items-center px-7 py-10 sm:px-12 sm:py-14 lg:px-14 lg:py-16">
       <video
         id="sb-hero-video"
         src="assets/fleet-highway-loop.mp4"
-        poster="assets/fleet-highway-poster.jpg"
+        poster="assets/img/coach_lineup_obsidian.jpg"
         autoplay muted loop playsinline
-        preload="auto"
+        preload="metadata"
         ontimeupdate="sbHeroChapter(this)"
         onplay="sbHeroSync(true)"
         onpause="sbHeroSync(false)"
-        onerror="this.style.display='none';var p=document.getElementById('sb-hero-poster');if(p)p.style.display='block'"
+        onerror="sbHeroMode('photo')"
         aria-label="${esc(t('heroImageAlt'))}"
-        class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[58%_56%] contrast-[1.04] saturate-[1.08]"
+        class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[58%_54%] transition-opacity duration-300"
       ></video>
-      <img id="sb-hero-poster" src="assets/fleet-highway-poster.jpg" alt="${esc(t('heroImageAlt'))}" referrerpolicy="no-referrer" style="display:none" class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[58%_56%]" />
-      <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071a12]/[0.88] via-[#0a2318]/56 to-transparent dark:from-[#05120c]/[0.92] dark:via-[#071a12]/[0.62] dark:to-transparent"></div>
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#06160f]/45 to-transparent"></div>
-      <div class="relative z-10 max-w-xl">
-        <p class="text-[13px] sm:text-[13.5px] font-semibold tracking-[0.015em] text-[#86efac]">14 Ethiopian Cities \u00b7 Instant Digital Boarding Pass</p>
-        <h2 class="mt-2 font-display text-[26px] sm:text-[34px] lg:text-[38px] font-bold tracking-[-0.03em] leading-[1.12] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.3)]">${esc(t('heroTitle'))}</h2>
-        <p class="mt-2.5 text-[14.5px] sm:text-[15.5px] leading-[1.6] text-white/90 max-w-[56ch] [text-shadow:0_1px_10px_rgba(0,0,0,0.32)]">${esc(t('heroSub'))}</p>
+      <img id="sb-hero-poster" src="assets/img/coach_lineup_obsidian.jpg" alt="${esc(t('heroImageAlt'))}" referrerpolicy="no-referrer" style="display:none" class="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center" />
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0" style="background:linear-gradient(96deg, rgba(8,11,16,0.92) 0%, rgba(8,11,16,0.72) 48%, rgba(8,11,16,0.18) 100%)"></div>
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-28" style="background:linear-gradient(to top, rgba(8,11,16,0.58), transparent)"></div>
+
+      <div class="relative z-10 max-w-[600px]">
+        <p class="font-mono text-[12px] font-medium tracking-[0.06em] uppercase text-amber-400">14 Ethiopian Cities · Instant Digital Boarding</p>
+        <h1 class="mt-3 font-display text-[clamp(2rem,3.9vw,3.3rem)] font-bold tracking-[-0.03em] leading-[1.08] text-white" style="text-wrap:balance">${esc(t('heroTitle'))}</h1>
+        <p class="mt-4 text-[15px] sm:text-[16px] leading-[1.6] text-slate-200/95 max-w-[52ch]">${esc(t('heroSub'))}</p>
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <button type="button" onclick="var el=document.getElementById('sb-step-1');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})" class="sb-hero-cta-primary">
+            ${icon('ticket', 'w-4 h-4')}
+            <span>${esc(t('navBuy') || 'Book a Trip')}</span>
+          </button>
+          <button type="button" onclick="handleNav('tracker')" class="sb-hero-cta-secondary">
+            ${icon('map-pin', 'w-4 h-4')}
+            <span>${esc(t('liveRadarTitle') || 'Live GPS Radar')}</span>
+          </button>
+        </div>
       </div>
-      <div class="pointer-events-none absolute top-4 right-4 sm:top-5 sm:right-5 z-20">
-        <span id="sb-hero-chapter" class="inline-block text-[12px] sm:text-[12.5px] font-semibold text-white/95 bg-black/35 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full whitespace-nowrap">${esc(VIDEO_CHAPTERS[0].label)}</span>
+
+      <div class="hidden sm:flex items-center gap-1.5 absolute top-5 right-6 z-20">
+        <button id="sb-hm-vid" type="button" onclick="sbHeroMode('video')" class="px-2.5 py-1 rounded-md font-mono text-[11px] font-medium border border-white/20 bg-white text-slate-950 transition cursor-pointer">Film</button>
+        <button id="sb-hm-img" type="button" onclick="sbHeroMode('photo')" class="px-2.5 py-1 rounded-md font-mono text-[11px] font-medium border border-white/20 bg-black/45 text-white hover:bg-black/70 transition cursor-pointer">Express Photo</button>
       </div>
-      <button id="sb-hero-toggle" type="button" onclick="sbHeroToggle()" aria-label="Pause background video" class="absolute bottom-4 right-4 z-20 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86efac]">
+      <div class="pointer-events-none hidden sm:block absolute bottom-5 right-[4.5rem] z-20">
+        <span id="sb-hero-chapter" class="font-mono text-[11px] font-medium text-white/90 bg-black/45 backdrop-blur-sm border border-white/15 px-3 py-1.5 rounded-md whitespace-nowrap">${esc(VIDEO_CHAPTERS[0].label)}</span>
+      </div>
+      <button id="sb-hero-toggle" type="button" onclick="sbHeroToggle()" aria-label="Pause background video" class="absolute bottom-5 right-6 z-20 w-9 h-9 rounded-lg bg-black/45 hover:bg-black/70 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white cursor-pointer transition-colors">
         <span class="sb-hero-pause"><i data-lucide="pause" class="w-3.5 h-3.5" fill="currentColor"></i></span>
         <span class="sb-hero-play hidden"><i data-lucide="play" class="w-3.5 h-3.5 ml-0.5" fill="currentColor"></i></span>
       </button>
@@ -2479,55 +2576,83 @@ function renderTierShowcase() {
       <span class="truncate">${esc(a)}</span>
     </div>`).join('');
 
+  const activeView = state.showcaseView === 'interior' ? 'interior' : 'exterior';
   const tierButtons = keys.map(k => {
     const t = BUS_CLASSES[k] || {};
     const active = k === tierKey;
     const available = tierHasTrip(k);
     return `
       <button type="button" onclick="handleClassSelect('${esc(k)}')" ${available ? '' : 'disabled'} aria-pressed="${active}"
-        class="relative px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-bold whitespace-nowrap transition shrink-0 border ${active ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-800 dark:text-brand-300 border-brand-300 dark:border-brand-700' : available ? 'bg-transparent text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer' : 'bg-transparent text-slate-300 dark:text-slate-600 border-transparent cursor-not-allowed'}">
+        class="relative px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-bold whitespace-nowrap transition shrink-0 border ${active ? 'bg-[#151B23] text-white border-[#151B23] dark:bg-amber-500 dark:text-slate-950 dark:border-amber-500' : available ? 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer' : 'bg-transparent text-slate-300 dark:text-slate-600 border-transparent cursor-not-allowed'}">
         <span>${esc(k)}</span>
-        <span class="font-mono text-[11px] opacity-75 ml-1 tabular-nums">${money(t.price)} ETB</span>
+        <span class="font-mono text-[11px] opacity-80 ml-1 tabular-nums">${money(t.price)} ETB</span>
+      </button>`;
+  }).join('');
+
+  const viewThumbs = keys.map(k => {
+    const active = k === tierKey;
+    const thumbSrc = busMediaSrc(k, activeView);
+    return `
+      <button type="button" onclick="handleClassSelect('${esc(k)}')"
+        class="group relative rounded-lg overflow-hidden border text-left transition cursor-pointer ${active ? 'border-amber-500 ring-2 ring-amber-500/35' : 'border-slate-200 dark:border-slate-800 hover:border-amber-500/60'}">
+        <div class="aspect-[16/10] w-full bg-[#0D1117] overflow-hidden">
+          <img src="${esc(thumbSrc)}" alt="${esc(busMediaCaption(k, activeView))}" loading="lazy" referrerpolicy="no-referrer"
+            class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105" />
+        </div>
+        <div class="px-2 py-1.5 bg-white dark:bg-[#11161D]">
+          <span class="block text-[11px] font-bold truncate ${active ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-200'}">${esc(k)}</span>
+        </div>
       </button>`;
   }).join('');
 
   return `
-    <section class="glass-card p-5 sm:p-7 lg:p-8 space-y-6 overflow-hidden">
+    <section id="sb-tier-showcase" class="glass-card p-6 sm:p-8 space-y-6 overflow-hidden">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0 max-w-2xl">
-          <h1 class="sb-title text-2xl sm:text-3xl lg:text-4xl leading-[1.08]">${esc(name)}</h1>
-          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs sm:text-[13.5px] sb-sub font-medium">
-            <span class="font-bold text-brand-700 dark:text-brand-300">${esc(tier.type || tierKey)}</span>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono font-medium text-slate-500 dark:text-slate-400">
+            <span class="font-semibold text-amber-600 dark:text-amber-400">${esc(tierKey)}</span>
             <span aria-hidden="true">·</span>
-            <span class="font-mono">${esc(code)}</span>
+            <span>${esc(code)}</span>
             <span aria-hidden="true">·</span>
-            <span class="font-mono">${esc(bus.plateNumber)}</span>
+            <span>${esc(bus.plateNumber)}</span>
             <span aria-hidden="true">·</span>
             <span>${esc(trip && trip.boardingGate ? trip.boardingGate : t('departureGate'))}</span>
           </div>
+          <h2 class="mt-2 sb-title text-2xl sm:text-3xl leading-[1.12]">${esc(name)}</h2>
           <p class="mt-2 text-sm leading-relaxed sb-sub max-w-[60ch]">${esc(tier.description || '')}</p>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <span class="text-xs font-bold border px-3.5 py-1.5 rounded-full whitespace-nowrap ${esc(tier.badgeColor || '')}">${esc(tierKey)}</span>
           <button type="button" onclick="handleTierStep(-1)" aria-label="${esc(t('prevTier'))}" class="sb-round w-9 h-9 shrink-0">${icon('chevron-left', 'w-4 h-4')}</button>
           <button type="button" onclick="handleTierStep(1)" aria-label="${esc(t('nextTier'))}" class="sb-round w-9 h-9 shrink-0">${icon('chevron-right', 'w-4 h-4')}</button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-stretch">
-        <div class="lg:col-span-7 flex flex-col gap-4">
-          <div id="sb-turntable" data-tier="${esc(tierKey)}" class="relative w-full aspect-[43/24] rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-100 via-emerald-50 to-slate-100 dark:from-emerald-950 dark:via-slate-900 dark:to-slate-900 cursor-grab select-none touch-none" style="perspective:1300px">
-            <!-- turntable images injected by initTurntable() -->
-            <div class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-xs">360° · drag to rotate</div>
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 sm:h-16 bg-gradient-to-t from-[#081c13]/70 via-[#081c13]/25 to-transparent flex items-end justify-between px-5 pb-4">
-              <div class="flex items-center gap-2 text-white/95 text-[12.5px] font-medium">
-                <span>${esc(tier.type || tierKey)}</span>
-                <span aria-hidden="true" class="text-white/50">·</span>
-                <span>${esc(tierKey)} Service</span>
-              </div>
+        <div class="lg:col-span-7 flex flex-col gap-3.5">
+          <div class="relative w-full aspect-[43/24] rounded-xl overflow-hidden bg-[#0D1117] border border-slate-200 dark:border-slate-800 group">
+            <img id="sb-showcase-img"
+              src="${esc(busMediaSrc(tierKey, activeView))}"
+              alt="${esc(busMediaCaption(tierKey, activeView))}"
+              loading="eager" decoding="async" referrerpolicy="no-referrer"
+              class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.02]" />
+            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-20" style="background:linear-gradient(to top, rgba(8,11,16,0.85), transparent)"></div>
+            <div class="absolute top-3.5 left-3.5 flex items-center gap-1.5 z-10">
+              <button id="sb-sv-ext" type="button" onclick="handleShowcaseView('exterior')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition border border-white/20 ${activeView === 'exterior' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-black/60 text-white hover:bg-black/80'}">Exterior</button>
+              <button id="sb-sv-int" type="button" onclick="handleShowcaseView('interior')" class="px-3 py-1.5 rounded-md text-xs font-semibold transition border border-white/20 ${activeView === 'interior' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-black/60 text-white hover:bg-black/80'}">Cabin Lounge</button>
+            </div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-5 pb-3.5 z-10">
+              <span id="sb-showcase-cap" class="text-white text-xs font-semibold">${esc(busMediaCaption(tierKey, activeView))}</span>
               <span class="font-mono text-xs text-white/90 tabular-nums">${esc(String(openSeats))} ${esc(t('seatsShort'))} · ${esc(String(distance))} km</span>
             </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span>${activeView === 'interior' ? 'All 5 Coach Cabin Lounges' : 'All 5 Coach Exteriors'}</span>
+              <span>Click any coach</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">${viewThumbs}</div>
           </div>
 
           <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 pt-1">${amenityRow}</div>
@@ -2537,7 +2662,7 @@ function renderTierShowcase() {
           <div>
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 text-brand-700 dark:text-brand-300">${icon('log-out', 'w-4 h-4')}</div>
+                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 text-amber-600 dark:text-amber-400">${icon('log-out', 'w-4 h-4')}</div>
                 <div class="min-w-0">
                   <p class="sb-title text-base sm:text-lg whitespace-nowrap">${esc(r.from)}</p>
                   <p class="sb-sub text-[11px]">${esc(t('startPoint'))}</p>
@@ -2551,16 +2676,16 @@ function renderTierShowcase() {
             </div>
 
             <div class="mt-5 flex items-center gap-3">
-              <span class="w-2 h-2 rounded-full bg-brand-700 dark:bg-brand-400 shrink-0"></span>
-              <div class="flex-1 h-[2px] border-b-2 border-dashed border-emerald-900/15 dark:border-white/20 relative">
-                <span class="absolute top-1/2 -translate-y-1/2 left-[55%] -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20"></span>
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              <div class="flex-1 h-[2px] border-b-2 border-dashed border-slate-300 dark:border-white/20 relative">
+                <span class="absolute top-1/2 -translate-y-1/2 left-[55%] -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20"></span>
               </div>
               <span class="text-xs font-bold sb-sub tabular-nums whitespace-nowrap">${esc(formatHours(duration))}</span>
-              <span class="w-2 h-2 rounded-full border-2 border-brand-700 dark:border-brand-400 shrink-0"></span>
+              <span class="w-2 h-2 rounded-full border-2 border-[#151B23] dark:border-amber-400 shrink-0"></span>
             </div>
           </div>
 
-          <div class="h-px bg-emerald-900/10 dark:bg-white/10"></div>
+          <div class="h-px bg-slate-200 dark:bg-white/10"></div>
 
           <div class="grid grid-cols-2 gap-x-6 gap-y-5">
             <div><p class="sb-title text-xl sm:text-2xl tabular-nums leading-tight">${esc(departure)}</p><p class="sb-sub text-xs mt-1">${esc(t('departureTime'))}</p></div>
@@ -2569,7 +2694,7 @@ function renderTierShowcase() {
             <div><p class="sb-title text-xl sm:text-2xl tabular-nums leading-tight">${money(distance)} km</p><p class="sb-sub text-xs mt-1">${esc(t('tripDuration'))} · ${esc(formatHours(duration))}</p></div>
           </div>
 
-          <div class="h-px bg-emerald-900/10 dark:bg-white/10"></div>
+          <div class="h-px bg-slate-200 dark:bg-white/10"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -2578,22 +2703,21 @@ function renderTierShowcase() {
             </div>
             <div class="text-right min-w-0">
               <p class="sb-sub text-xs">${esc(t('serviceHighlights'))}</p>
-              <p class="text-[13px] font-bold text-brand-800 dark:text-brand-300 mt-1 leading-snug">${esc((tier.amenities || []).slice(0, 2).join(' · '))}</p>
+              <p class="text-[13px] font-bold text-amber-600 dark:text-amber-400 mt-1 leading-snug">${esc((tier.amenities || []).slice(0, 2).join(' · '))}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="pt-5 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+      <div class="pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 overflow-x-auto max-w-full">${tierButtons}</div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold sb-sub whitespace-nowrap">${icon('sparkles', 'w-3.5 h-3.5 text-brand-700 dark:text-brand-300')} ${esc(t('instantTicket'))}</span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium sb-sub whitespace-nowrap">${icon('shield-check', 'w-3.5 h-3.5 text-amber-600 dark:text-amber-400')} ${esc(t('instantTicket'))}</span>
       </div>
     </section>`;
 }
 
 function tierHasTrip(tierKey) {
-  const trips = Array.isArray(state.availableTrips) ? state.availableTrips : [];
-  return trips.some(tr => tr.bookable) && !!fleetBusForTier(tierKey);
+  return !!fleetBusForTier(tierKey);
 }
 
 function handleTierStep(dir) {
@@ -2609,6 +2733,109 @@ function handleTierStep(dir) {
   }
 }
 
+function renderFleetClassStrip() {
+  const keys = Object.keys(BUS_CLASSES);
+  const activeView = state.showcaseView === 'interior' ? 'interior' : 'exterior';
+  const cards = keys.map(k => {
+    const cls = BUS_CLASSES[k] || {};
+    const photo = busMediaSrc(k, activeView);
+    const active = k === state.busClass;
+    return `
+      <button type="button" onclick="handleClassSelect('${esc(k)}');var el=document.getElementById('sb-tier-showcase');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})"
+        class="text-left group overflow-hidden rounded-xl border transition bg-white dark:bg-[#11161D] cursor-pointer ${active ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-slate-200 dark:border-slate-800 hover:border-amber-500/60'}">
+        <div class="aspect-[4/3] w-full overflow-hidden bg-[#0D1117]">
+          <img src="${esc(photo)}" alt="${esc(busMediaCaption(k, activeView))}" loading="lazy" referrerpolicy="no-referrer"
+            class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105" />
+        </div>
+        <div class="p-3.5">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-display font-bold text-sm text-slate-900 dark:text-white truncate">${esc(k)}</span>
+            <span class="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">${money(cls.price)} ETB</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-1">${esc(activeView === 'interior' ? busMediaCaption(k, 'interior') : (cls.amenities || []).slice(0, 2).join(' · '))}</p>
+        </div>
+      </button>`;
+  }).join('');
+
+  return `
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-amber-600 dark:text-amber-400">2026 Studio Fleet</p>
+          <h2 class="mt-1 sb-title text-2xl">Five coach classes, one standard</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161D] p-1 gap-1">
+            <button type="button" onclick="handleShowcaseView('exterior')" class="px-3 py-1 rounded-md text-xs font-semibold transition ${activeView === 'exterior' ? 'bg-[#151B23] text-white dark:bg-amber-500 dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">Exterior</button>
+            <button type="button" onclick="handleShowcaseView('interior')" class="px-3 py-1 rounded-md text-xs font-semibold transition ${activeView === 'interior' ? 'bg-[#151B23] text-white dark:bg-amber-500 dark:text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">Cabin Lounge</button>
+          </div>
+          <button type="button" onclick="handleNav('vehicles')" class="text-sm font-semibold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap">View all 10 coaches →</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">${cards}</div>
+    </section>`;
+}
+
+function renderExperienceShowcase() {
+  return `
+    <section class="space-y-4">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-amber-600 dark:text-amber-400">Cabin &amp; Coach Craft</p>
+        <h2 class="mt-1 sb-title text-2xl">Inside every obsidian &amp; amber coach class</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <article class="glass-card overflow-hidden flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-[#0D1117]">
+            <img src="assets/img/cabin_economy_obsidian.jpg" alt="Economy and Standard obsidian cabin seating" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Economy &amp; Standard Cabin</h3>
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Clean charcoal ergonomic seats with amber stitch trim, individual USB-C charging, overhead storage, and dual-zone climate control.</p>
+          </div>
+        </article>
+
+        <article class="glass-card overflow-hidden flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-[#0D1117]">
+            <img src="assets/img/cabin_vip_obsidian.jpg" alt="VIP Premium obsidian executive reclining lounge" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">VIP Premium Executive Lounge</h3>
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Wide obsidian leather recliners with warm amber cove lighting, Starlink Wi-Fi, 240V outlets, and hot coffee service.</p>
+          </div>
+        </article>
+
+        <article class="glass-card overflow-hidden flex flex-col">
+          <div class="aspect-[16/10] overflow-hidden bg-[#0D1117]">
+            <img src="assets/img/cabin_express_cockpit.jpg" alt="Fastest Express digital cockpit and lounge" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-5 flex-1 flex-col flex">
+            <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Fastest Express Cockpit &amp; Suite</h3>
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Live telemetry instrumentation, governed 80 km/h cruise safety systems, and non-stop flagship comfort across every corridor.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="glass-card p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5">
+        <img src="assets/img/driver_portrait_lead.jpg" alt="Lead Captain Dawit Haile" loading="lazy" referrerpolicy="no-referrer" class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+        <div class="flex-1 text-center sm:text-left">
+          <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-amber-600 dark:text-amber-400">Safety &amp; Dispatch Lead</p>
+          <h3 class="mt-1 font-display font-bold text-xl text-slate-900 dark:text-white">Driven by licensed intercity captains</h3>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-[60ch]">Captain Dawit Haile and our 10-captain fleet hold 4.8+ passenger ratings across thousands of completed highway departures with dual-driver rotation on long corridors.</p>
+        </div>
+        <div class="flex items-center gap-6 shrink-0 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-800 pt-4 sm:pt-0 sm:pl-6">
+          <div class="text-center">
+            <p class="font-mono text-2xl font-bold text-slate-900 dark:text-white tabular-nums">612</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Lead trips</p>
+          </div>
+          <div class="text-center">
+            <p class="font-mono text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">4.9</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Avg rating</p>
+          </div>
+        </div>
+      </div>
+    </section>`;
+}
+
 function renderBookTab() {
   if (state.issuedTicket) {
     return `
@@ -2619,13 +2846,16 @@ function renderBookTab() {
   }
 
   return `
-    <div class="max-w-6xl mx-auto space-y-6">
+    <div class="max-w-6xl mx-auto space-y-8">
 
-      <!-- HERO: road-backed intro banner -->
+      <!-- HERO: cinematic video + highway backdrop -->
       ${renderHeroBanner()}
 
-      <!-- HERO: five-tier coach showcase + route summary -->
+      <!-- STUDIO COACH GALLERY: exterior + cabin toggle -->
       ${renderTierShowcase()}
+
+      <!-- ALL 5 FLEET CLASSES PHOTO STRIP -->
+      ${renderFleetClassStrip()}
 
       ${renderBookingStepper()}
 
@@ -2636,6 +2866,9 @@ function renderBookTab() {
       ${renderStepPassenger()}
       ${renderStepExtrasAndReview()}
       ${renderStepPaymentMethod()}
+
+      <!-- EDITORIAL EXPERIENCE: Cabin, Terminals, Highways & Lead Captain -->
+      ${renderExperienceShowcase()}
 
       ${renderTrending()}
     </div>
@@ -2750,7 +2983,7 @@ function renderStepRoute() {
       </div>
 
       <!-- Route Highlights, Distance & Weather Bar -->
-      <div class="p-4 rounded-2xl bg-gradient-to-r from-brand-50/70 via-teal-50/50 to-slate-50 dark:from-brand-950/30 dark:via-slate-800/50 dark:to-slate-800/30 border border-brand-200/80 dark:border-brand-800/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono">
+      <div class="p-4 rounded-2xl bg-gradient-to-r from-brand-50/70 via-amber-50/40 to-slate-50 dark:from-brand-950/30 dark:via-slate-800/50 dark:to-slate-800/30 border border-brand-200/80 dark:border-brand-800/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono">
         <div class="flex items-center gap-3">
           <div class="p-2.5 rounded-xl bg-brand-500/10 text-brand-700 dark:text-brand-300">
             ${icon('navigation', 'w-4 h-4')}
@@ -2879,36 +3112,42 @@ function renderStepBusClass() {
     `).join('');
 
     return `
-      <button type="button" data-tier="${esc(tierKey)}" onclick="handleClassSelect(this.dataset.tier)" ${available ? '' : 'disabled'} aria-pressed="${isSelected}" class="group relative w-full text-left p-3 rounded-2xl border-2 transition-all duration-200 flex flex-col justify-between ${
+      <button type="button" data-tier="${esc(tierKey)}" onclick="handleClassSelect(this.dataset.tier)" ${available ? '' : 'disabled'} aria-pressed="${isSelected}" class="group relative w-full text-left overflow-hidden rounded-xl border transition-all duration-200 flex flex-col justify-between ${
         isSelected
-          ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/40 ring-2 ring-brand-500/10 shadow-md'
+          ? 'border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 ring-1 ring-amber-500/30'
           : available
-            ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 hover:border-brand-300 dark:hover:border-slate-700 hover:shadow-md cursor-pointer'
+            ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#11161D] hover:border-amber-500/60 cursor-pointer'
             : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 opacity-60 cursor-not-allowed'
       }">
-        ${isSelected ? `
-          <span class="absolute top-3 right-3 w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-sm" aria-hidden="true">
-            ${icon('check', 'w-3 h-3')}
-          </span>
-        ` : ''}
-
-        <span class="block">
-          <span class="flex items-center justify-between gap-2 pr-6">
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border ${esc(tier.badgeColor)}">${esc(tier.code)}</span>
-          </span>
-
-          <span class="block mt-2.5">
-            <span class="flex items-baseline gap-1">
-              <span class="text-xl font-extrabold font-display text-slate-900 dark:text-white">${money(tier.price)}</span>
-              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${esc(t('perSeat'))}</span>
+        <span class="relative block aspect-[16/10] w-full overflow-hidden bg-[#0D1117]">
+          <img src="${esc(busMediaSrc(tierKey, state.showcaseView))}" alt="${esc(tierKey)} coach" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105" />
+          ${isSelected ? `
+            <span class="absolute top-2.5 right-2.5 w-6 h-6 rounded-md bg-amber-500 text-slate-950 flex items-center justify-center" aria-hidden="true">
+              ${icon('check', 'w-3.5 h-3.5')}
             </span>
-            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">${esc(tier.description)}</span>
-            ${available ? '' : `<span class="block text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400 mt-1 truncate">${esc(t('tierUnavailable'))}</span>`}
-          </span>
+          ` : ''}
         </span>
 
-        <span class="block mt-2.5 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60 space-y-1">
-          ${amenitiesList}
+        <span class="block p-3.5 flex-1 flex flex-col justify-between w-full">
+          <span class="block">
+            <span class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900 dark:text-white">${esc(tierKey)}</span>
+              <span class="font-mono text-[11px] font-medium text-slate-500 dark:text-slate-400">${esc(tier.code)}</span>
+            </span>
+
+            <span class="block mt-2">
+              <span class="flex items-baseline gap-1">
+                <span class="text-xl font-bold font-display text-slate-900 dark:text-white tabular-nums">${money(tier.price)}</span>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${esc(t('perSeat'))}</span>
+              </span>
+              <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">${esc(tier.description)}</span>
+              ${available ? '' : `<span class="block text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400 mt-1 truncate">${esc(t('tierUnavailable'))}</span>`}
+            </span>
+          </span>
+
+          <span class="block mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-1">
+            ${amenitiesList}
+          </span>
         </span>
       </button>
     `;
@@ -2940,8 +3179,8 @@ function renderStepBusClass() {
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          ${driverAvatar ? `<img src="${esc(driverAvatar)}" alt="${esc(driverName)}" class="w-8 h-8 rounded-full object-cover ring-2 ring-brand-500/30" />` : ''}
+        <div class="flex items-center gap-2.5 shrink-0">
+          ${driverAvatarHtml(driverAvatar, driverName, 'w-9 h-9 rounded-full')}
           <div class="min-w-0">
             <span class="text-[10px] text-slate-400 block font-mono font-medium leading-tight">${esc(t('certifiedDriver'))}</span>
             <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
@@ -2966,7 +3205,13 @@ function renderStepBusClass() {
         ${icon('clock', 'w-4 h-4 text-brand-500')} ${esc(t('tierLoading'))}
       </div>`;
   } else {
-    assignmentBox = `
+    const hasBookable = Array.isArray(state.availableTrips) && state.availableTrips.some(tr => tr.bookable);
+    assignmentBox = hasBookable
+      ? `
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+        ${icon('mouse-pointer-click', 'w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0')} ${esc(t('tierSelectPrompt'))}
+      </div>`
+      : `
       <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
         ${icon('alert-circle', 'w-4 h-4 shrink-0')} ${esc(t('tierNoTrips'))}
       </div>`;
@@ -3009,7 +3254,7 @@ function renderStepSeatSelection() {
           </div>
         </div>
         <div class="sb-seatstep-photo">
-          <img src="assets/img/coach-cabin.jpg" alt="${esc(t('seatPhotoAlt'))}" loading="eager" decoding="async" />
+          <img src="assets/img/cabin_vip_obsidian.jpg" alt="${esc(t('seatPhotoAlt'))}" loading="eager" decoding="async" referrerpolicy="no-referrer" />
         </div>
       </header>
       <hr class="sb-seatstep-divider" />
@@ -3254,7 +3499,7 @@ function renderStepExtrasAndReview() {
   const fareRow = (label, value, strong) => `
     <div class="flex items-center justify-between gap-3 text-sm ${strong ? 'font-extrabold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-700' : ''}">
       <span class="${strong ? '' : 'sb-sub font-semibold'} min-w-0 truncate">${esc(label)}</span>
-      <span class="font-mono font-bold shrink-0 ${strong ? 'text-lg text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-200'}">${esc(value)}</span>
+      <span class="font-mono font-bold shrink-0 ${strong ? 'text-lg text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-200'}">${esc(value)}</span>
     </div>`;
 
   return `
@@ -3284,9 +3529,9 @@ function renderStepExtrasAndReview() {
             <label for="promo-input" class="block text-xs font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">${esc(t('promoPlaceholder'))}</label>
             <div class="flex items-center gap-2">
               <input id="promo-input" type="text" value="${esc(state.promoInput)}" oninput="handlePromoInput(this.value)" maxlength="30" autocomplete="off" placeholder="${esc(t('promoPlaceholder'))}" aria-label="${esc(t('promoPlaceholder'))}" class="min-w-0 flex-1 px-4 py-2.5 text-xs font-mono uppercase font-bold rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:ring-2 focus:ring-brand-400 outline-none" />
-              <button type="button" onclick="handleApplyPromo()" class="px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 text-white text-xs font-extrabold shrink-0">${esc(t('applyBtn'))}</button>
+              <button type="button" onclick="handleApplyPromo()" class="px-4 py-2.5 rounded-full bg-[#151B23] hover:bg-[#0D1117] dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 text-white text-xs font-extrabold shrink-0">${esc(t('applyBtn'))}</button>
             </div>
-            ${state.promoMessage ? `<p class="text-[11px] font-bold ${state.promoMessage.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">${esc(state.promoMessage.text)}</p>` : ''}
+            ${state.promoMessage ? `<p class="text-[11px] font-bold ${state.promoMessage.type === 'success' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}">${esc(state.promoMessage.text)}</p>` : ''}
             ${promoKeys.length ? `<p class="text-[10px] sb-sub">${esc(t('tryPromos'))} ${promoKeys.map(k => `<b>${esc(k)}</b>`).join(', ')}</p>` : ''}
           </div>
         </div>
@@ -3403,8 +3648,8 @@ function renderStepPaymentMethod() {
           <span class="sb-buy-txt">${esc(t('buyNow'))}</span>
         </button>
         <div class="flex items-center justify-center gap-4 text-[11px] sb-sub">
-          <span class="flex items-center gap-1">${icon('shield-check', 'w-3.5 h-3.5 text-emerald-500')} ${esc(t('sslBadge'))}</span>
-          <span class="flex items-center gap-1">${icon('check-circle-2', 'w-3.5 h-3.5 text-emerald-500')} ${esc(t('instantQr'))}</span>
+          <span class="flex items-center gap-1">${icon('shield-check', 'w-3.5 h-3.5 text-amber-500')} ${esc(t('sslBadge'))}</span>
+          <span class="flex items-center gap-1">${icon('check-circle-2', 'w-3.5 h-3.5 text-amber-500')} ${esc(t('instantQr'))}</span>
         </div>
       </div>
 
@@ -3486,9 +3731,9 @@ function renderIssuedTicketView(ticket) {
     <div class="space-y-6">
       
       <!-- Confirmation Banner -->
-      <div class="p-5 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-brand-500/10 to-teal-500/10 border-2 border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm no-print">
+      <div class="p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm no-print">
         <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-emerald-600/30">
+          <div class="w-12 h-12 rounded-2xl bg-[#151B23] text-amber-400 flex items-center justify-center shrink-0 shadow-lg">
             ${icon('check', 'w-6 h-6')}
           </div>
           <div>
@@ -3656,7 +3901,7 @@ function renderIssuedTicketView(ticket) {
               <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-3 text-center block">
                 Official Scan-At-Boarding QR Code
               </span>
-              <div class="mt-2 flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono text-xs font-bold border border-emerald-300 dark:border-emerald-800">
+              <div class="mt-2 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#151B23] text-amber-400 dark:bg-amber-500/15 dark:text-amber-300 font-mono text-xs font-bold border border-amber-500/30">
                 ${icon('shield-check', 'w-3.5 h-3.5')}
                 <span>${esc(ticket.status || 'CONFIRMED')}</span>
               </div>
@@ -3687,7 +3932,7 @@ function renderIssuedTicketView(ticket) {
         <button type="button" onclick="handleDownloadPDF(state.issuedTicket.ticketId)" class="py-3.5 px-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-brand-600/20 transition active:scale-95">
           ${icon('download', 'w-4 h-4')} ${esc(t('boardingPassBtn'))}
         </button>
-        <button type="button" onclick="handleDownloadInvoice(state.issuedTicket.ticketId)" class="py-3.5 px-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-600/20 transition active:scale-95">
+        <button type="button" onclick="handleDownloadInvoice(state.issuedTicket.ticketId)" class="py-3.5 px-3 rounded-2xl bg-[#151B23] hover:bg-[#222B36] text-amber-400 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-slate-900/20 border border-slate-700 transition active:scale-95">
           ${icon('receipt', 'w-4 h-4')} ${esc(t('taxInvoice'))}
         </button>
         <button type="button" onclick="handleAddToCalendar(state.issuedTicket.ticketId)" class="py-3.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 transition active:scale-95">
@@ -3724,7 +3969,7 @@ function ticketStatusBadgeClass(st) {
   if (st === 'CANCELLED') return 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300';
   if (st === 'EXPIRED') return 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300';
   if (st === 'PENDING_PAYMENT') return 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300';
-  return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300';
+  return 'bg-[#151B23] text-white dark:bg-amber-500/20 dark:text-amber-300';
 }
 
 function formatExpiry(iso) {
@@ -3874,7 +4119,7 @@ function renderHistoryTab() {
                   <button type="button" data-tid="${esc(tk.ticketId)}" onclick="handleDownloadPDF(this.dataset.tid)" title="Download High-Res PDF" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition shadow-sm">
                     ${icon('download', 'w-4 h-4')}
                   </button>
-                  <button type="button" data-tid="${esc(tk.ticketId)}" onclick="handleDownloadInvoice(this.dataset.tid)" title="Download Official Tax Invoice (VAT)" class="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-600 hover:text-white text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition shadow-sm">
+                  <button type="button" data-tid="${esc(tk.ticketId)}" onclick="handleDownloadInvoice(this.dataset.tid)" title="Download Official Tax Invoice (VAT)" class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-[#151B23] hover:text-amber-400 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition shadow-sm">
                     ${icon('receipt', 'w-4 h-4')}
                   </button>
                   ${tk.status !== 'CANCELLED' && tk.status !== 'EXPIRED' && tk.status !== 'BOARDED' ? `
@@ -4026,7 +4271,7 @@ function renderDistanceMatrixCalculator() {
         </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-gradient-to-r from-brand-50 to-teal-50 dark:from-brand-950/40 dark:to-slate-800 border border-brand-200 dark:border-brand-800 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
+      <div class="p-4 rounded-2xl bg-gradient-to-r from-brand-50 to-amber-50/40 dark:from-brand-950/40 dark:to-slate-800 border border-brand-200 dark:border-brand-800 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
         <div>
           <span class="text-slate-400 uppercase block font-medium">Road Distance</span>
           <span class="text-xl font-extrabold text-brand-700 dark:text-brand-300 font-display">${money(dist)} km</span>
@@ -4058,28 +4303,27 @@ function renderFleetTab() {
     const tier = BUS_CLASSES[bus.quality] || { badgeColor: '', price: 0 };
 
     return `
-      <div class="glass-card rounded-2xl p-4 shadow-sm border hover:border-brand-500/50 hover:shadow-xl transition-all duration-200 flex flex-col justify-between space-y-3">
-        
+      <div class="glass-card overflow-hidden hover:border-amber-500/60 transition-all duration-200 flex flex-col justify-between group">
+        <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#0D1117]">
+          <img src="${esc(BUS_PHOTOS[bus.quality] || BUS_PHOTOS['Economy'])}" alt="${esc(bus.busNumber)} ${esc(bus.quality)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105" />
+          <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-16" style="background:linear-gradient(to top, rgba(8,11,16,0.75), transparent)"></div>
+          <span class="absolute bottom-2.5 left-3 font-mono text-[11px] font-semibold text-white">${esc(bus.quality)} · ${esc(bus.plateNumber)}</span>
+        </div>
+
+        <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
         <div>
           <div class="flex items-start justify-between gap-3">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-lg font-display text-slate-900 dark:text-white">${esc(bus.busNumber)}</span>
-              </div>
-              <span class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5 block">
-                Model: <strong class="text-slate-800 dark:text-slate-200">${esc(bus.model)}</strong> • Plate: <strong class="text-slate-800 dark:text-slate-200">${esc(bus.plateNumber)}</strong>
-              </span>
+              <span class="font-bold text-base font-display text-slate-900 dark:text-white">${esc(bus.busNumber)}</span>
+              <span class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5 block">${esc(bus.model)}</span>
             </div>
-
-            <span class="text-xs font-bold px-2.5 py-1 rounded-xl border ${esc(tier.badgeColor)} shrink-0">
-              ${esc(bus.quality)}
-            </span>
+            <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 tabular-nums">${money(tier.price)} ETB</span>
           </div>
 
           <!-- Driver Profile Card -->
           <div class="mt-4 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <img src="${esc(bus.driverAvatar)}" alt="${esc(bus.driverName)}" loading="lazy" class="w-8 h-8 rounded-full object-cover ring-2 ring-brand-500/20" />
+              ${driverAvatarHtml(bus.driverAvatar, bus.driverName, 'w-9 h-9 rounded-full')}
               <div>
                 <span class="text-[10px] font-mono text-slate-400 uppercase block font-medium">Licensed Driver</span>
                 <span class="text-xs font-bold text-slate-900 dark:text-white block truncate">${esc(bus.driverName)}</span>
@@ -4111,17 +4355,20 @@ function renderFleetTab() {
             </div>
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60">
               <span class="text-slate-400 block uppercase font-medium">Speed Governed</span>
-              <span class="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 block">80 km/h Safe</span>
+              <span class="font-bold text-amber-600 dark:text-amber-400 mt-0.5 block">80 km/h Safe</span>
             </div>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 flex-wrap text-xs">
-          ${bus.wifi ? `<span class="px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 font-mono text-[10px] font-bold flex items-center gap-1">${icon('wifi', 'w-3 h-3')} Wi-Fi 6</span>` : ''}
-          ${bus.airConditioning ? `<span class="px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 font-mono text-[10px] font-bold flex items-center gap-1">${icon('wind', 'w-3 h-3')} Dual AC</span>` : ''}
-          ${bus.powerOutlets ? `<span class="px-2 py-0.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 font-mono text-[10px] font-bold flex items-center gap-1">${icon('zap', 'w-3 h-3')} USB-C</span>` : ''}
-          ${bus.refreshments ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-mono text-[10px] font-bold flex items-center gap-1">${icon('coffee', 'w-3 h-3')} Snacks</span>` : ''}
-          ${bus.restroom ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-mono text-[10px] font-bold flex items-center gap-1">${icon('check', 'w-3 h-3')} Restroom</span>` : ''}
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          ${[
+            bus.wifi ? 'Wi-Fi 6' : '',
+            bus.airConditioning ? 'Dual AC' : '',
+            bus.powerOutlets ? 'USB-C' : '',
+            bus.refreshments ? 'Snacks' : '',
+            bus.restroom ? 'Restroom' : ''
+          ].filter(Boolean).join(' · ')}
+        </div>
         </div>
 
       </div>
@@ -4193,24 +4440,24 @@ function renderVerifyTab() {
       const isBoarded = tk.status === 'BOARDED';
 
       resultHtml = `
-        <div class="p-6 rounded-3xl bg-emerald-50/80 dark:bg-emerald-950/40 border-2 border-emerald-400 dark:border-emerald-700 space-y-4 shadow-lg animate-fade-in">
+        <div class="p-6 rounded-3xl bg-amber-50/60 dark:bg-[#11161D] border-2 border-amber-500/45 space-y-4 shadow-lg animate-fade-in">
           
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-200 dark:border-emerald-800">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200 dark:border-slate-700">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+              <div class="w-10 h-10 rounded-2xl bg-[#151B23] text-amber-400 flex items-center justify-center font-bold">
                 ${icon('check', 'w-6 h-6')}
               </div>
               <div>
-                <h3 class="font-bold text-base text-emerald-950 dark:text-emerald-100 font-display">AUTHENTICATED TICKET CONFIRMED</h3>
-                <span class="text-xs font-mono text-emerald-700 dark:text-emerald-300">Verified by Smart Bus Digital Authority</span>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white font-display">AUTHENTICATED TICKET CONFIRMED</h3>
+                <span class="text-xs font-mono text-amber-700 dark:text-amber-400">Verified by Smart Bus Digital Authority</span>
               </div>
             </div>
 
             <div class="flex items-center gap-2">
               <span class="px-3 py-1 rounded-full text-xs font-mono font-bold ${
                 isBoarded
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-emerald-600 text-white'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-[#151B23] text-white dark:bg-amber-500 dark:text-slate-950'
               }">
                 ${esc(ticketStatusLabel(tk.status || 'CONFIRMED'))}
               </span>
@@ -4219,24 +4466,24 @@ function renderVerifyTab() {
 
           <!-- Verified Details Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
-            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <span class="text-slate-400 block uppercase font-medium">Passenger</span>
               <span class="text-sm font-bold text-slate-900 dark:text-white block mt-0.5">${esc(tk.passenger.fullName)}</span>
               <span class="text-slate-500">${esc(tk.passenger.phone)}</span>
             </div>
-            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <span class="text-slate-400 block uppercase font-medium">Route Corridor</span>
-              <span class="text-sm font-bold text-brand-700 dark:text-brand-300 block mt-0.5">${esc(tk.from)} ➔ ${esc(tk.to)}</span>
+              <span class="text-sm font-bold text-slate-900 dark:text-white block mt-0.5">${esc(tk.from)} ➔ ${esc(tk.to)}</span>
               <span class="text-slate-500">${esc(tk.travelDate)} (${esc(tk.departureTime)})</span>
             </div>
-            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <span class="text-slate-400 block uppercase font-medium">Reserved Seats</span>
-              <span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 block mt-0.5">#${tk.seats.join(', #')}</span>
+              <span class="text-base font-extrabold text-amber-600 dark:text-amber-400 block mt-0.5">#${tk.seats.join(', #')}</span>
               <span class="text-slate-500">${esc(tk.busClass)} Tier</span>
             </div>
           </div>
 
-          <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-200">${esc(t('staffOnlyBoarding'))}</p>
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">${esc(t('staffOnlyBoarding'))}</p>
 
         </div>
       `;
@@ -4396,7 +4643,7 @@ function renderModals() {
             <h3 class="font-bold text-xl font-display text-slate-900 dark:text-white">${esc(t(isBlocked ? 'sessionBlockedTitle' : 'sessionClosedTitle'))}</h3>
             <p class="text-sm text-slate-600 dark:text-slate-300">${esc(t(isBlocked ? 'sessionBlockedSub' : 'sessionClosedSub'))}</p>
           </div>
-          <button type="button" onclick="window.location.reload()" class="w-full py-3.5 px-5 rounded-full bg-gradient-to-r from-[#1fe35f] to-[#12c24e] text-white font-extrabold text-sm shadow-lg">
+          <button type="button" onclick="window.location.reload()" class="w-full py-3.5 px-5 rounded-full bg-[#151B23] hover:bg-[#0D1117] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-extrabold text-sm shadow-lg transition">
             ${esc(t('startNewSession'))}
           </button>
         </div>
@@ -4418,7 +4665,7 @@ function renderModals() {
             <h3 id="sb-session-warn-title" class="font-bold text-xl font-display text-slate-900 dark:text-white">${esc(t('sessionWarnTitle'))}</h3>
             <p class="text-sm text-slate-600 dark:text-slate-300">${esc(t('sessionWarnBefore'))} <span id="sb-session-warn-seconds" class="font-mono font-extrabold text-lg text-red-600 dark:text-red-400">${left}</span> ${esc(t('sessionWarnAfter'))}</p>
           </div>
-          <button type="button" onclick="handleKeepSessionAlive()" class="w-full py-3.5 px-5 rounded-full bg-gradient-to-r from-[#1fe35f] to-[#12c24e] text-white font-extrabold text-sm shadow-lg">
+          <button type="button" onclick="handleKeepSessionAlive()" class="w-full py-3.5 px-5 rounded-full bg-[#151B23] hover:bg-[#0D1117] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-extrabold text-sm shadow-lg transition">
             ${esc(t('sessionWarnBtn'))}
           </button>
           <p class="text-[11px] sb-sub">${esc(t('sessionWarnNote'))}</p>
@@ -4474,7 +4721,7 @@ function renderModals() {
   // Payment Authorization Modal (Simulating Telebirr / CBE USSD Push)
   if (state.paymentModal && state.paymentModal.open && state.paymentModal.pendingTicket) {
     const pt = state.paymentModal.pendingTicket;
-    const pm = PAYMENT_METHODS[pt.paymentMethod] || Object.values(PAYMENT_METHODS)[0] || { accent: 'from-emerald-500 to-emerald-700', icon: 'credit-card', name: pt.paymentMethod || 'Pay' };
+    const pm = PAYMENT_METHODS[pt.paymentMethod] || Object.values(PAYMENT_METHODS)[0] || { accent: 'from-amber-500 to-amber-700', icon: 'credit-card', name: pt.paymentMethod || 'Pay' };
     out += `
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
         <div class="glass-card max-w-sm w-full rounded-3xl p-6 shadow-2xl border space-y-5 text-center">
@@ -4603,7 +4850,7 @@ function renderModals() {
                   <span>Station Fee (${100 - pct}%):</span>
                   <span>-${money(feeAmt)} ETB</span>
                 </div>
-                <div class="flex items-center justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 font-bold text-emerald-600 text-sm">
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 font-bold text-amber-600 dark:text-amber-400 text-sm">
                   <span>Net Refund to Mobile Wallet:</span>
                   <span>${money(refundAmt)} ETB</span>
                 </div>
@@ -4699,7 +4946,7 @@ function renderModals() {
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div class="flex items-center gap-3">
-                <img src="${bus.driverAvatar}" alt="${esc(bus.driverName)}" class="w-12 h-12 rounded-2xl object-cover border-2 border-brand-500 shadow-sm" />
+                ${driverAvatarHtml(bus.driverAvatar, bus.driverName, 'w-12 h-12 rounded-xl')}
                 <div>
                   <h3 class="font-bold text-base text-slate-900 dark:text-white font-display">Rate Your Journey &amp; Captain</h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">${esc(t.driverName)} • ${esc(t.busNumber)}</p>
@@ -4786,27 +5033,25 @@ function renderModals() {
 
 function renderFooter() {
   return `
-    <footer class="py-8 text-xs font-semibold text-slate-600 dark:text-slate-400 mt-6 mb-16 lg:mb-0 no-print sb-main-pad">
-      <div class="max-w-[1500px] mx-auto px-4 lg:pl-0 lg:pr-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-[#0c1017]/80 py-7 text-xs font-medium text-slate-500 dark:text-slate-400 mt-10 mb-16 lg:mb-0 no-print">
+      <div class="max-w-[1380px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2.5">
-          <img src="assets/img/smart_bus_logo.jpg" alt="Smart Bus logo" class="sb-footer-logo" />
+          <img src="assets/img/smart_bus_emblem.jpg?v=3" alt="Smart Bus Express" class="sb-footer-logo" />
           <div>
-            <span class="font-bold text-slate-900 dark:text-white font-display text-sm">${esc(t('footerTitle'))}</span>
-            <span class="text-[11px] text-slate-400 ml-1">© 2026 Ethiopia</span>
+            <span class="font-semibold text-slate-900 dark:text-white font-display text-sm">${esc(t('footerTitle'))}</span>
+            <span class="text-[11px] text-slate-400 ml-1.5">© 2026 Ethiopia</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-4 text-center sm:text-right">
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-center sm:text-right">
           <span>${esc(t('footerTag1'))}</span>
-          <span>•</span>
+          <span aria-hidden="true">·</span>
           <span>${esc(t('footerTag2'))}</span>
-          <span>•</span>
+          <span aria-hidden="true">·</span>
           <span>${esc(t('footerTag3'))}</span>
-          <span>•</span>
-          <a href="admin/" class="underline hover:text-emerald-600">${esc(t('adminPanel'))}</a>
+          <span aria-hidden="true">·</span>
+          <a href="/admin/" class="font-semibold text-amber-600 dark:text-amber-400 hover:underline">${esc(t('adminPanel'))}</a>
         </div>
-
       </div>
     </footer>
   `;
@@ -4877,22 +5122,40 @@ function handleQuickDate(offset) {
 function handleClassSelect(tierKey) {
   const trips = Array.isArray(state.availableTrips) ? state.availableTrips : [];
   const bus = fleetBusForTier(tierKey);
-  const match = trips.find(tr => tr.bookable && tr.classCode === tierKey) || trips.find(tr => tr.bookable);
-  if (!match || !bus) {
+  if (!bus) {
     playTone('error');
     return;
   }
-  const changedTrip = state.selectedTripId !== match.id;
   const changedTier = state.busClass !== tierKey;
+  state.busClass = tierKey;
   if (changedTier) { TT.tier = null; TT.yaw = 0; TT.pitch = 0; ttStopInertia(); }
-  selectTripLocal(match, tierKey);
-  if (changedTrip || changedTier) {
+
+  const match = trips.find(tr => tr.bookable && tr.classCode === tierKey) || trips.find(tr => tr.bookable);
+  if (match) {
+    const changedTrip = state.selectedTripId !== match.id;
+    selectTripLocal(match, tierKey);
+    if (changedTrip || changedTier) {
+      state.selectedSeats = [];
+      state.seatFilter = 'all';
+    }
+    playTone('beep');
+    render();
+    refreshTakenSeats(true);
+    return;
+  }
+
+  state.selectedBus = Object.assign({}, bus);
+  if (changedTier) {
     state.selectedSeats = [];
     state.seatFilter = 'all';
   }
   playTone('beep');
+  if (!trips.length && !state.tripsLoading) {
+    render();
+    refreshTrips(true);
+    return;
+  }
   render();
-  refreshTakenSeats(true);
 }
 
 function handlePartySelect(party) {
@@ -6190,7 +6453,7 @@ function handleKeepSessionAlive() {
     const el = document.getElementById('sb-session-countdown');
     if (el) {
       el.textContent = left + 's';
-      el.className = 'font-mono ' + (left <= WARN_SEC ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400');
+      el.className = 'font-mono ' + (left <= WARN_SEC ? 'text-red-500' : 'text-amber-600 dark:text-amber-400');
     }
     const warnSec = document.getElementById('sb-session-warn-seconds');
     if (warnSec) warnSec.textContent = String(left);
